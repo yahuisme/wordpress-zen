@@ -916,14 +916,15 @@ test('WordPress and MediaElement audio keep native ownership while plain and blo
         <audio id="shortcode" class="wp-audio-shortcode" controls preload="none"></audio>
         <div class="mejs-container"><div><audio id="container" controls style="width: 100%"></audio></div></div>
         <div class="mejs-mediaelement"><audio id="mediaelement" controls></audio></div>
+        <audio id="uncontrolled" preload="none"></audio>
         <audio id="plain-audio" controls></audio>
         <figure class="wp-block-audio"><audio id="block-audio" controls></audio></figure>`, window => {
-        for (const id of ['shortcode', 'container', 'mediaelement']) {
+        for (const id of ['shortcode', 'container', 'mediaelement', 'uncontrolled']) {
             const audio = window.document.getElementById(id);
             audio.dataset.before = audio.outerHTML;
         }
     });
-    for (const id of ['shortcode', 'container', 'mediaelement']) {
+    for (const id of ['shortcode', 'container', 'mediaelement', 'uncontrolled']) {
         const audio = document.getElementById(id);
         const before = audio.dataset.before;
         delete audio.dataset.before;
@@ -942,7 +943,7 @@ test('muted or zero-volume audio can be unmuted or adjusted in its native player
     const { document } = await page(t, `
         <audio id="muted" controls muted src="/audio.wav"></audio>
         <figure class="wp-block-audio"><audio id="muted-block" controls muted src="/audio.wav"></audio></figure>
-        <audio id="runtime-muted" src="/audio.wav"></audio>
+        <audio id="runtime-muted" controls src="/audio.wav"></audio>
         <audio id="silent" controls src="/audio.wav"></audio>`, window => {
         window.document.getElementById('runtime-muted').muted = true;
         window.document.getElementById('silent').volume = 0;

@@ -4,9 +4,8 @@ $zen_search_blank = trim(get_search_query(false)) === '';
 ?>
 <header class="zen-search-heading<?php if ($zen_search_blank) echo ' zen-search-heading--blank'; ?>">
     <h1 class="screen-reader-text"><?php esc_html_e('搜索', 'zen'); ?></h1>
-    <div class="zen-inline-search zen-native-search">
+    <div class="zen-inline-search">
         <?php get_search_form(); ?>
-        <i class="ph ph-magnifying-glass zen-native-search-icon" aria-hidden="true"></i>
     </div>
     <?php if (!$zen_search_blank) : ?>
         <?php global $wp_query; ?>

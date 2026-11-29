@@ -73,6 +73,7 @@ function get_the_title($post = null) { return ($post ?? get_post())->ID !== 17 ?
 function get_the_date($format, $post = null) { return ($post ?? get_post())->ID === 17 ? '2026-09-01T12:00:00+00:00' : '2026-10-01T12:00:00+00:00'; }
 function get_the_modified_date($format, $post = null) { return ($post ?? get_post())->ID === 17 ? '2026-09-02T12:00:00+00:00' : '2026-10-02T12:00:00+00:00'; }
 function get_permalink($post = null) { return ($post ?? get_post())->ID === 17 ? 'https://example.test/article/' : 'https://example.test/unrelated/'; }
+function wp_get_canonical_url($post) { return get_permalink($post); }
 function has_post_thumbnail($post = null) { return !empty($GLOBALS['seo_context']['thumbnail']); }
 function get_the_post_thumbnail_url($post, $size) { return $GLOBALS['seo_context']['thumbnail_url'] ?? false; }
 function get_site_icon_url($size) { return ''; }

@@ -106,6 +106,18 @@ try {
             zen_native_check(zen_get_reading_time($post_id) === $case[1], 'entity reading ' . $kind . ': ' . $name);
         }
     }
+    if (function_exists('wp_render_block_visibility_support')) {
+        $shown = '<!-- wp:paragraph --><p>' . str_repeat('字', 301) . '</p><!-- /wp:paragraph -->';
+        $hidden = str_replace('wp:paragraph -->', 'wp:paragraph {"metadata":{"blockVisibility":false}} -->', $shown);
+        $hidden_group = '<!-- wp:group {"metadata":{"blockVisibility":false}} --><div class="wp-block-group">' . $shown . '</div><!-- /wp:group -->';
+        $visibility_pattern = zen_fixture_post($shown . $hidden);
+        $visibility_ref = '<!-- wp:block {"ref":' . $visibility_pattern . '} /-->';
+        foreach (array('direct' => $shown . $hidden, 'hidden ancestor' => $shown . $hidden_group, 'synced pattern' => $visibility_ref) as $case => $body) {
+            wp_update_post(array('ID' => $post_id, 'post_content' => wp_slash($body)));
+            zen_native_check(substr_count(do_blocks(get_post_field('post_content', $post_id)), '字') === 301, "Core renders only visible content: $case");
+            zen_native_check(zen_get_reading_time($post_id) === 2, "reading minutes exclude hidden content: $case");
+        }
+    }
     // Count native parse_blocks() dispatches without registering a parser filter.
     $long_code = '<!-- wp:code --><pre class="wp-block-code"><code>' . str_repeat('Z', 301) . '</code></pre><!-- /wp:code -->';
     $shared_pattern = zen_fixture_post($long_code);

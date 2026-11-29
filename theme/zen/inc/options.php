@@ -339,8 +339,10 @@ function zen_get_published_block_pattern($ref) {
 }
 
 function zen_reading_block_text($blocks, $ancestors = array()) {
+    $supports_visibility = function_exists('wp_render_block_visibility_support');
     $text = '';
     foreach ($blocks as $block) {
+        if ($supports_visibility && false === ($block['attrs']['metadata']['blockVisibility'] ?? null)) continue;
         if ('core/block' === $block['blockName']) {
             $ref = $block['attrs']['ref'] ?? 0;
             if (!is_int($ref) || $ref <= 0 || isset($ancestors[$ref])) continue;
@@ -359,7 +361,7 @@ function zen_reading_block_text($blocks, $ancestors = array()) {
 
 function zen_get_reading_time($post_id = 0) {
     $content = get_post_field('post_content', $post_id ? $post_id : get_the_ID());
-    if (has_block('core/block', $content)) {
+    if (has_block('core/block', $content) || (function_exists('wp_render_block_visibility_support') && has_blocks($content))) {
         $content = zen_reading_block_text(zen_parse_block_root($content, 'reading'));
     }
     $content = strip_shortcodes($content);

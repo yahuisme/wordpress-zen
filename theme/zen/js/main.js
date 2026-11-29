@@ -793,14 +793,11 @@ const zenInit = () => {
     }
 
     // --- Audio Player ---
-    const audioElements = document.querySelectorAll('audio');
+    const audioElements = document.querySelectorAll('audio[controls]');
     audioElements.forEach(audio => {
         if (audio.error || audio.closest('.zen-audio-player, .wp-audio-shortcode, .mejs-container, .mejs-mediaelement')) return;
         // The condensed Zen UI has no volume control. Preserve it natively when needed.
-        if (audio.defaultMuted || audio.muted || audio.volume === 0) {
-            audio.controls = true;
-            return;
-        }
+        if (audio.defaultMuted || audio.muted || audio.volume === 0) return;
         const player = document.createElement('div');
         player.className = 'zen-audio-player';
 
@@ -838,7 +835,6 @@ const zenInit = () => {
         player.appendChild(progressContainer);
         player.appendChild(timeDisplay);
         audio.parentNode.insertBefore(player, audio.nextSibling);
-        audio.setAttribute('controls', 'controls');
         audio.style.display = 'none';
 
         const formatAudioTime = (seconds) => {

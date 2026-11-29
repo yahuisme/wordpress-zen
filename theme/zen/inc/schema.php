@@ -169,7 +169,7 @@ function zen_json_ld() {
             'dateModified' => get_the_modified_date('c', $post),
             'mainEntityOfPage' => array(
                 '@type' => 'WebPage',
-                '@id' => get_permalink($post),
+                '@id' => wp_get_canonical_url($post) ?: get_permalink($post),
             ),
             'author' => array(
                 '@type' => 'Person',

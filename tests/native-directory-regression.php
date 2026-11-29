@@ -1,7 +1,7 @@
 <?php
 /**
  * Native directory/password and public-cache regressions; no server/browser.
- * ZEN_TEST_ISOLATED=1 php tests/native-directory-regression.php /isolated/wp-load.php [password|author|lifecycle|secondary|discovery|guestbook|queries|batch-size]
+ * ZEN_TEST_ISOLATED=1 php tests/native-directory-regression.php /isolated/wp-load.php [password|author|lifecycle|secondary|discovery|guestbook|queries|batch-size|uptime]
  * Use a disposable local loopback Zen installation with outbound HTTP/mail blocked.
  */
 if (getenv('ZEN_TEST_ISOLATED') !== '1' || empty($argv[1])) exit(2);
@@ -21,7 +21,7 @@ foreach (array('footer.php', 'page-archives.php', 'page-links.php', 'page-tags.p
     }
 }
 $zen_directory_slice = $argv[2] ?? 'all';
-if (!in_array($zen_directory_slice, array('all', 'password', 'author', 'lifecycle', 'secondary', 'discovery', 'guestbook', 'queries', 'batch-size'), true)) throw new RuntimeException('Unknown slice');
+if (!in_array($zen_directory_slice, array('all', 'password', 'author', 'lifecycle', 'secondary', 'discovery', 'guestbook', 'queries', 'batch-size', 'uptime'), true)) throw new RuntimeException('Unknown slice');
 require_once ABSPATH . 'wp-admin/includes/bookmark.php';
 require_once ABSPATH . 'wp-admin/includes/user.php';
 add_filter('pre_http_request', static function () { return new WP_Error('isolated', 'Outbound HTTP blocked'); }, 1);
@@ -224,7 +224,7 @@ function zen_directory_lifecycle() {
         zen_directory_check($archive_queries === 0, 'body-only edit leaves next archive render warm without directory query');
     } finally { remove_action('pre_get_posts', $query_probe); }
 
-    foreach (array('post_title'=>'Archive headline changed', 'post_name'=>'archive-slug-changed', 'post_password'=>'archive-test-lock') as $field=>$value) {
+    foreach (array('post_title'=>'Archive headline changed', 'post_name'=>'archive-slug-changed') as $field=>$value) {
         $before = zen_directory_warm($page_id);
         wp_update_post(array('ID'=>$post_id, $field=>$value));
         zen_directory_check(get_transient(zen_archive_cache_key()) === false && get_transient('zen_site_uptime') === $before[1], "$field edit evicts only the archive");
@@ -774,6 +774,24 @@ function zen_directory_guestbook() {
 }
 try {
     wp_set_current_user(0);
+    if (in_array($zen_directory_slice, array('all', 'uptime'), true)) {
+        zen_directory_option('zen_site_start_date', '');
+        zen_directory_option('timezone_string', 'UTC');
+        $open = zen_directory_post(array('post_date'=>'1902-01-02 00:00:00', 'post_date_gmt'=>'1902-01-02 00:00:00'));
+        $locked = zen_directory_post(array('post_date'=>'1901-01-02 00:00:00', 'post_date_gmt'=>'1901-01-02 00:00:00', 'post_password'=>'fixture-lock'));
+        zen_directory_check(zen_get_site_uptime()['year'] === '1902', 'uptime skips an older password-protected article');
+        wp_update_post(array('ID'=>$locked, 'post_password'=>'new-lock'));
+        zen_directory_check(is_array(get_transient('zen_site_uptime')), 'changing a nonempty password preserves the uptime cache');
+        wp_update_post(array('ID'=>$locked, 'post_password'=>''));
+        zen_directory_check(get_transient('zen_site_uptime') === false && zen_get_site_uptime()['year'] === '1901', 'removing the password refreshes warm uptime');
+        wp_update_post(array('ID'=>$locked, 'post_password'=>'fixture-lock'));
+        zen_directory_check(get_transient('zen_site_uptime') === false && zen_get_site_uptime()['year'] === '1902', 'adding a password refreshes warm uptime');
+        zen_directory_option('zen_site_start_date', '1910-01-01');
+        zen_directory_check(zen_get_site_uptime()['year'] === '1910', 'explicit start date still takes precedence');
+        zen_directory_option('zen_site_start_date', '');
+        wp_delete_post($open, true);
+        wp_delete_post($locked, true);
+    }
     if (in_array($zen_directory_slice, array('all', 'guestbook'), true)) zen_directory_guestbook();
     if (in_array($zen_directory_slice, array('all', 'discovery'), true)) zen_directory_discovery();
     if (in_array($zen_directory_slice, array('all', 'password'), true)) zen_directory_password();

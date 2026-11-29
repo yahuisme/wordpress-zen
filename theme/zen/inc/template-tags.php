@@ -366,7 +366,8 @@ function zen_clear_archives_cache_on_post_update($post_id, $after, $before) {
     if ('post' !== $after->post_type || 'publish' !== $after->post_status || 'publish' !== $before->post_status) {
         return;
     }
-    if ($after->post_date !== $before->post_date || $after->post_date_gmt !== $before->post_date_gmt) {
+    if ($after->post_date !== $before->post_date || $after->post_date_gmt !== $before->post_date_gmt
+        || ('' === $after->post_password) !== ('' === $before->post_password)) {
         zen_clear_post_directory_caches();
     } elseif ($after->post_title !== $before->post_title || $after->post_name !== $before->post_name
         || $after->post_password !== $before->post_password || $after->post_author !== $before->post_author) {
@@ -479,6 +480,7 @@ function zen_get_site_uptime() {
             $first_posts = get_posts(array(
                 'numberposts' => 1,
                 'post_status' => 'publish',
+                'has_password' => false,
                 'lang'        => '', // Site-wide even when a translation plugin filters queries.
                 'orderby'     => 'date',
                 'order'       => 'ASC',

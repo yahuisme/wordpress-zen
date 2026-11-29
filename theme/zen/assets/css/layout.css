@@ -11,6 +11,8 @@
 }
 
 body { font-family: var(--zen-font-body); }
+/* Reserve the copy button's space before the optional script wraps the code. */
+.entry-content pre:has(code), pre.wp-block-code:has(code) { padding-block-start: 3rem; }
 /* Core owns these players; only their text follows the shared theme font. */
 .entry-content .mejs-container,
 .entry-content .mejs-container :not(.ph) { font-family: var(--zen-font-body); }
@@ -71,10 +73,11 @@ body .font-serif {
     padding-block: 40px 0;
     gap: 16px;
 }
-.admin-bar { --zen-header-top: 32px; }
+.admin-bar { --zen-admin-bar-height: 32px; --zen-header-top: var(--zen-admin-bar-height); }
+.admin-bar .skip-link:focus { top: var(--zen-admin-bar-height); }
 .admin-bar .zen-site-header { top: var(--zen-header-top); }
 @media (max-width: 782px) {
-    .admin-bar { --zen-header-top: 46px; }
+    .admin-bar { --zen-admin-bar-height: 46px; }
 }
 @media (max-width: 600px) {
     .admin-bar { --zen-header-top: 0px; }
@@ -552,30 +555,6 @@ body .font-serif {
 }
 .zen-post-item--compact { padding-block: 16px; }
 
-.zen-inline-search {
-    max-width: 36rem;
-    margin: 16px 0;
-}
-.zen-inline-search .search-form {
-    display: flex;
-    gap: 8px;
-}
-.zen-inline-search .search-form label {
-    flex: 1;
-    min-width: 0;
-}
-.zen-inline-search input[type="search"] {
-    width: 100%;
-    min-width: 0;
-    border: 1px solid var(--zen-input-border);
-    border-radius: 6px;
-    min-height: 44px;
-    padding: 8px 12px;
-    font-size: 16px;
-    color: var(--zen-text);
-    background: var(--zen-surface);
-}
-.zen-inline-search .search-submit,
 .post-password-form input[type="submit"] {
     min-height: 44px;
     padding: 8px 16px;
@@ -791,7 +770,7 @@ body .font-serif {
     top: calc(50% - 0.18rem);
     height: 0.36rem;
     border-radius: 999px;
-    background: var(--zen-border);
+    background: var(--zen-input-border);
 }
 .zen-audio-progress-bar {
     height: 0.36rem;

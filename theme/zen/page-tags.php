@@ -60,7 +60,9 @@ while (have_posts()) : the_post();
     <header class="zen-directory-heading">
         <p class="zen-directory-kicker" lang="en" aria-hidden="true">Tags</p>
         <h1 class="zen-directory-title"><?php echo esc_html(zen_post_title()); ?></h1>
-        <div class="zen-directory-intro entry-content"><?php the_content(); ?></div>
+        <div class="zen-reading-shell">
+            <div class="zen-directory-intro entry-content"><?php the_content(); ?></div>
+        </div>
         <?php zen_content_page_links(); ?>
         <?php if ($tag_directory) : ?>
             <p class="zen-directory-meta">

@@ -253,51 +253,39 @@
 
 /* Keep Core's form, label, GET action and submit control. */
 .zen-search-heading:not(.zen-search-heading--blank) { margin-block-end: 24px; }
-.zen-native-search.zen-inline-search {
-    position: relative;
-    width: min(100%, 42rem);
-    max-width: none;
-    margin: 0;
+.zen-inline-search {
+    max-width: 42rem;
 }
-.zen-native-search .search-form {
-    flex-direction: row-reverse;
+.zen-inline-search .search-form {
+    display: flex;
     align-items: center;
-    padding: 0 6px;
-    gap: 0;
+    gap: 8px;
+    padding: 4px;
     border: 1px solid var(--zen-border);
     border-radius: 5px;
     background: var(--zen-surface);
 }
-.zen-native-search .search-form:focus-within { border-color: var(--zen-accent); }
-.zen-native-search .search-form input[type="search"] {
-    min-height: 52px;
-    padding: 8px 4px 8px 0;
+.zen-inline-search .search-form:focus-within { border-color: var(--zen-accent); }
+.zen-inline-search .search-form label { flex: 1; min-width: 0; }
+.zen-inline-search .search-form input[type="search"] {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 12px;
     border: 0;
+    border-radius: 6px;
+    color: var(--zen-text);
     background: transparent;
     font: 400 1.25rem/1.2 var(--zen-font-body);
 }
-.zen-native-search input[type="search"]::placeholder { color: var(--zen-muted); opacity: 1; }
-.zen-native-search .search-form .search-submit {
-    flex: 0 0 44px;
-    width: 44px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    font-size: 0;
-}
-.zen-native-search-icon { display: none; }
-.zen-native-search .search-form + .zen-native-search-icon {
-    display: grid;
-    position: absolute;
-    inset-inline-start: 7px;
-    top: 50%;
-    transform: translateY(-50%);
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    color: var(--zen-muted);
-    font-size: 1.25rem;
-    pointer-events: none;
+.zen-inline-search input[type="search"]::placeholder { color: var(--zen-muted); opacity: 1; }
+.zen-inline-search .search-submit {
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: var(--zen-control-radius);
+    background: var(--zen-accent);
+    color: var(--zen-on-accent);
+    cursor: pointer;
 }
 .zen-search-count {
     margin: 16px 0 0;

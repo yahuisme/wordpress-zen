@@ -93,9 +93,21 @@ try:
             visible = form.count() == 1 and form.is_visible()
             rows.append({'name': 'noscript-search-visible', 'passed': visible})
             if visible:
-                form.locator('input[type=search]').fill('WordPress')
+                field = form.locator('input[type=search]')
+                submit = form.locator('[type=submit]')
+                field.focus()
+                page.keyboard.press('Tab')
+                rows.append({'name': 'noscript-search-visible-submit-and-order', 'passed': submit.evaluate('''e => {
+                    const field = e.form.querySelector('input[type=search]');
+                    const button = e.getBoundingClientRect();
+                    const input = field.getBoundingClientRect();
+                    const rtl = getComputedStyle(e.form).direction === 'rtl';
+                    return e === document.activeElement && parseFloat(getComputedStyle(e).fontSize) > 0
+                        && button.height >= 44 && (rtl ? button.right <= input.left : input.right <= button.left);
+                }''')})
+                field.fill('WordPress')
                 with page.expect_navigation(wait_until='domcontentloaded'):
-                    form.locator('[type=submit]').click()
+                    submit.click()
                 rows.append({'name': 'noscript-search-submits', 'passed': 's=WordPress' in page.url and page.locator('.zen-post-item').count() > 0})
                 rows.append({'name': 'noscript-no-overflow', 'passed': page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')})
             browser.close()
