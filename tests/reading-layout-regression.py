@@ -50,18 +50,20 @@ async def check(post):
         page.set_default_timeout(8000)
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
-        allow_main, allow_pond = asyncio.Event(), asyncio.Event()
+        allow_main, allow_pond, pond_requested = asyncio.Event(), asyncio.Event(), asyncio.Event()
 
         async def hold_main(route):
             await allow_main.wait()
             await route.continue_()
 
         async def hold_pond(route):
+            pond_requested.set()
             await allow_pond.wait()
             await route.continue_()
 
         await page.route('**/themes/zen/js/main.js?*', hold_main)
-        await page.route('**/themes/zen/assets/js/ascii-pond/pond.js', hold_pond)
+        pond_url = '**/themes/zen/assets/js/ascii-pond/pond.js?*'
+        await page.route(pond_url, hold_pond)
         try:
             assert (await page.goto(origin + '/', wait_until='commit')).ok
             fallback = page.locator('#search-fallback')
@@ -82,6 +84,8 @@ async def check(post):
             allow_main.set()
             await page.locator('#search-toggle').wait_for()
             assert before == await geometry(), 'Late main.js moved the homepage layout'
+            await asyncio.wait_for(pond_requested.wait(), timeout=8)
+            assert await page.locator('#zen-home-pond-toggle').is_hidden()
             allow_pond.set()
             await page.locator('#zen-home-pond-toggle').wait_for()
             assert before == await geometry(), 'Late pond import moved the homepage layout'
@@ -90,7 +94,7 @@ async def check(post):
             allow_main.set()
             allow_pond.set()
             await page.unroute('**/themes/zen/js/main.js?*', hold_main)
-            await page.unroute('**/themes/zen/assets/js/ascii-pond/pond.js', hold_pond)
+            await page.unroute(pond_url, hold_pond)
 
         await page.set_viewport_size({'width': 1440, 'height': 880})
         await page.goto(origin + '/?p=' + post, wait_until='networkidle')

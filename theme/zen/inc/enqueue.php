@@ -72,7 +72,10 @@ add_action('wp_enqueue_scripts', 'zen_enqueue_home_pond');
 function zen_print_home_pond() {
     if (!zen_should_show_home_pond()) return;
 
-    printf('<canvas id="zen-home-pond" hidden aria-hidden="true" data-density="%s" data-feed="%s"></canvas>' . "\n",
+    $engine = '/assets/js/ascii-pond/pond.js';
+    $url = add_query_arg('ver', filemtime(get_template_directory() . $engine), get_template_directory_uri() . $engine);
+    printf('<canvas id="zen-home-pond" hidden aria-hidden="true" data-engine="%s" data-density="%s" data-feed="%s"></canvas>' . "\n",
+        esc_url($url),
         esc_attr(zen_get_option('zen_pond_density')),
         zen_get_option('zen_pond_feed') ? '1' : '0'
     );

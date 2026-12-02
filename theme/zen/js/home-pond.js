@@ -31,7 +31,7 @@ if (canvas && toggle && 'ResizeObserver' in window && 'IntersectionObserver' in 
 
         loading = true;
         try {
-            const { mount } = await import('../assets/js/ascii-pond/pond.js');
+            const { mount } = await import(canvas.dataset.engine || '../assets/js/ascii-pond/pond.js');
             if (!canRun()) return;
             // The engine measures the canvas during mount; keep it hidden until the import resolves.
             canvas.hidden = false;

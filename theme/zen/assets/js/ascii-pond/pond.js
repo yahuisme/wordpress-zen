@@ -664,9 +664,11 @@ export function mount(target, options = {}) {
   function resize() {
     const rect = canvas.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) return;
-    renderer.resize(rect.width, rect.height, Math.min(window.devicePixelRatio || 1, 2));
-    pond.resize(rect.width, rect.height);
-    measure();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (rect.width !== renderer.revealWidth || rect.height !== renderer.revealHeight || dpr !== renderer.dpr) {
+      renderer.resize(rect.width, rect.height, dpr);
+      if (rect.width !== pond.width || rect.height !== pond.height) pond.resize(rect.width, rect.height);
+    }
   }
 
   function toLocal(e) {
@@ -707,6 +709,7 @@ export function mount(target, options = {}) {
   const onOsTheme = () => { if (themeMode === "auto") renderer.setTheme(prefersLight.matches); };
 
   let last = performance.now(), acc = 0, wakeAcc = 0, measured = 0, running = true, stale = false, inView = true;
+  let resizePending = false;
   // Copy moves under a fixed pond on scroll: re-measure on the next frame, not the next periodic one.
   const onScroll = () => { stale = true; };
   // An embedded pond scrolled out of sight keeps swimming but isn't drawn or measured; back in view, it re-measures.
@@ -737,6 +740,13 @@ export function mount(target, options = {}) {
 
   function frame(now) {
     if (!running) return;
+    // ResizeObserver fires after animation callbacks. Reset the bitmap only in
+    // a frame that will also draw it, or the browser can paint a blank pond.
+    if (inView && resizePending) {
+      resizePending = false;
+      resize();
+      stale = true;
+    }
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     // Reduced motion keeps the pond alive but at a fifth of the speed.
@@ -763,10 +773,11 @@ export function mount(target, options = {}) {
   addEventListener("scroll", onScroll, { passive: true, capture: true });
   document.documentElement.addEventListener("pointerleave", calm);
   prefersLight.addEventListener("change", onOsTheme);
-  const observer = new ResizeObserver(resize);
+  const observer = new ResizeObserver(() => { resizePending = true; });
   observer.observe(canvas);
   sight.observe(canvas);
   resize();
+  measure();
   requestAnimationFrame(frame);
   return instance;
 }

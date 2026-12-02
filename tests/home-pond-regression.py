@@ -55,15 +55,15 @@ with sync_playwright() as playwright:
         page.locator('.zen-pond-active').wait_for(state='attached')
         assert canvas.get_attribute('aria-hidden') == 'true'
         assert canvas.evaluate('e => getComputedStyle(e).pointerEvents') == 'none'
-        page.evaluate('''async engine => {
-            const {PondRenderer} = await import(engine);
+        canvas.evaluate('''async canvas => {
+            const {PondRenderer} = await import(canvas.dataset.engine);
             const render = PondRenderer.prototype.render;
             PondRenderer.prototype.render = function (pond) {
                 window.pondState = { count: pond.creatures.filter(k => !k.leaving).length, feed: pond.pellets.length,
                     palette: this.palette.bg, time: pond.time, dim: this.cellDim.some(value => value < 1) };
                 return render.call(this, pond);
             };
-        }''', engine)
+        }''')
         page.wait_for_function('window.pondState?.time > 0')
         page.wait_for_function('window.pondState?.dim')
 
@@ -87,9 +87,10 @@ with sync_playwright() as playwright:
     motion.wait_for()
     assert page.evaluate('''engine => {
         const nav = performance.getEntriesByType('navigation')[0];
-        const asset = performance.getEntriesByName(location.origin + engine)[0];
-        return nav.loadEventStart > 0 && asset?.startTime >= nav.loadEventStart;
-    }''', engine), 'Decorative engine must wait until the page load event'
+        const assets = performance.getEntriesByType('resource').filter(e => new URL(e.name).pathname === engine);
+        return assets.length === 1 && new URL(assets[0].name).searchParams.has('ver')
+            && nav.loadEventStart > 0 && assets[0].startTime >= nav.loadEventStart;
+    }''', engine), 'Decorative engine must have a cache version and wait until the page load event'
     instrument()
     assert state()['count'] == 8 and state()['palette'] == [245, 244, 237], state()
     assert page.evaluate('''() => {
@@ -122,13 +123,42 @@ with sync_playwright() as playwright:
     page.set_viewport_size({'width': 390, 'height': 844})
     page.wait_for_function('window.pondState?.count === 3', timeout=20000)
     assert page.evaluate('document.documentElement.scrollWidth === innerWidth')
+    mobile = context.new_cdp_session(page)
+    mobile.send('Emulation.setDeviceMetricsOverride', {
+        'width': 390, 'height': 844, 'deviceScaleFactor': 2, 'mobile': True,
+    })
     visit(home)
     instrument()
     assert state()['count'] == 3, state()
+    assert canvas.evaluate('e => e.height === 1688 && e.getBoundingClientRect().height === 844')
+    # ResizeObserver runs after animation callbacks, just before paint. A
+    # callback that resets the bitmap here exposes an empty frame on resize.
+    for height in (783, 844, 796, 844):
+        result = canvas.evaluate('''(canvas, height) => new Promise(resolve => {
+            const hasInk = () => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+                .data.some((value, i) => i % 4 === 3 && value > 0);
+            const before = {height: canvas.height, ink: hasInk()};
+            const observer = new ResizeObserver(() => {
+                if (canvas.getBoundingClientRect().height !== height) return;
+                observer.disconnect();
+                const observed = {height: canvas.height, ink: hasInk()};
+                requestAnimationFrame(() => resolve({before, observed,
+                    next: {height: canvas.height, ink: hasInk()}}));
+            });
+            observer.observe(canvas);
+            requestAnimationFrame(() => { canvas.style.height = `${height}px`; });
+        })''', height)
+        assert result['before']['ink'] and result['next']['ink'], result
+        assert result['next']['height'] == height * 2, result
+        assert result['observed']['ink'], f'Background blanked before paint at {height}px: {result}'
+    canvas.evaluate("canvas => canvas.style.removeProperty('height')")
+    print('PASS mobile-height changes keep a painted background before and after bitmap resize', flush=True)
     if len(sys.argv) > 2:
         page.screenshot(path=str(Path(sys.argv[2]) / 'zen-koi-mobile.png'))
     print('PASS responsive auto population, canvas rendering, feeding, theme and reduced motion', flush=True)
 
+    mobile.send('Emulation.clearDeviceMetricsOverride')
+    mobile.detach()
     page.set_viewport_size({'width': 1440, 'height': 960})
     for url in (article, home + '?s=Zen', home + '?cat=1', home + 'page/2/'):
         absent(url)
