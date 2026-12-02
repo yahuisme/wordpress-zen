@@ -338,12 +338,24 @@ function zen_pagination() {
     echo '</nav>';
 }
 
-function zen_archive_cache_key() {
+function zen_archive_cache_key(&$author_snapshot = null) {
     $locale = get_locale();
     $language = function_exists('pll_current_language') ? pll_current_language() : '';
     $generation = get_option('zen_archives_generation', '');
     // Rows contain absolute permalinks, whose scheme follows the current request.
-    return 'zen_archives_v6_' . md5($locale . ':' . $language . ':' . $generation . ':' . home_url());
+    $key = 'zen_archives_v6_' . md5($locale . ':' . $language . ':' . $generation . ':' . home_url());
+    $author_snapshot = null;
+    if (!is_multisite() || !str_contains((string) get_option('permalink_structure'), '%author%')) return $key;
+
+    // A request booted with a different theme (e.g. Network Admin on the main
+    // site) does not load Zen when Core switches to this site. Use the DB's
+    // author assignments for the key, even if object caching is enabled.
+    // A fresh posts epoch does not guarantee fresh request-local post objects.
+    global $wpdb;
+    $authors = $wpdb->get_results("SELECT ID, post_author FROM $wpdb->posts WHERE post_type = 'post' AND post_status = 'publish' ORDER BY ID", ARRAY_N);
+    if ($wpdb->last_error) return null;
+    $author_snapshot = array_column($authors, 1, 0);
+    return $key . '_' . md5(serialize($author_snapshot));
 }
 
 function zen_clear_archives_cache() {
@@ -460,13 +472,19 @@ add_action('update_option_default_category', 'zen_clear_archives_cache_on_defaul
 add_action('update_option_permalink_structure', 'zen_clear_archives_cache');
 add_action('update_option_home', 'zen_clear_archives_cache');
 function zen_clear_uptime_cache() {
-    delete_transient('zen_site_uptime');
+    update_option('zen_uptime_generation', wp_generate_uuid4(), false);
+}
+function zen_uptime_cache_key() {
+    return 'zen_site_uptime_' . md5(get_option('zen_uptime_generation', ''));
 }
 add_action('update_option_timezone_string', 'zen_clear_uptime_cache');
 add_action('update_option_gmt_offset', 'zen_clear_uptime_cache');
 
 function zen_get_site_uptime() {
-    $uptime = get_transient('zen_site_uptime');
+    // Capture before reading any dependencies; a late writer can only publish
+    // to its original generation, regardless of how the change was made.
+    $cache_key = zen_uptime_cache_key();
+    $uptime = get_transient($cache_key);
     if (false === $uptime) {
         $start_date_str = zen_get_option('zen_site_start_date');
         $start_timestamp = null;
@@ -508,7 +526,7 @@ function zen_get_site_uptime() {
         );
 
         // 缓存半天（12 小时），确保跨天自动更新天数
-        set_transient('zen_site_uptime', $uptime, 12 * HOUR_IN_SECONDS);
+        set_transient($cache_key, $uptime, 12 * HOUR_IN_SECONDS);
     }
 
     return $uptime;

@@ -59,7 +59,7 @@ function esc_html($value) { return htmlspecialchars((string) $value, ENT_QUOTES)
 function esc_url($value) { return esc_html($value); }
 function date_i18n($format) { return '2026'; }
 function get_bloginfo($key) { return $key === 'rss2_url' ? 'https://example.test/feed/' : '<Fixture>'; }
-$cache['zen_site_uptime'] = array('year' => '2022', 'days' => 123);
+$cache[zen_uptime_cache_key()] = array('year' => '2022', 'days' => 123);
 function has_nav_menu($location) { return $location === 'footer' && !empty($GLOBALS['custom_footer_menu']); }
 function wp_nav_menu($args) {
     check($args['theme_location'] === 'footer', 'assigned footer menu location');
@@ -76,7 +76,7 @@ function wp_footer() {}
 ob_start(); require dirname(__DIR__) . '/theme/zen/footer.php'; $html = ob_get_clean();
 check(str_contains($html, 'Since 2022 · 123 Days'), 'rendered dynamic English footer');
 check(str_contains($html, '&lt;Fixture&gt;'), 'footer escaping retained');
-$cache['zen_site_uptime']['days'] = 1;
+$cache[zen_uptime_cache_key()]['days'] = 1;
 ob_start(); require dirname(__DIR__) . '/theme/zen/footer.php'; $singular = ob_get_clean();
 check(str_contains($singular, 'Since 2022 · 1 Day</div>'), 'singular English uptime');
 check(!str_contains($html, '>About</a>'), 'missing About page must not produce a broken link');
@@ -116,6 +116,7 @@ function __($value, $domain = '') { return $value; }
 function post_password_required() { return false; }
 function the_title() { echo 'Archive'; }
 function get_option($key, $default = false) { return $default; }
+function is_multisite() { return false; }
 function get_the_title($post = null) { return $post ? 'Post' : 'Archive'; }
 function get_permalink($post) { return '/post/' . (is_object($post) ? $post->ID : (int) $post); }
 function get_the_date($format, $post) { return $format === 'Y' ? '2026' : '2026-10-05'; }

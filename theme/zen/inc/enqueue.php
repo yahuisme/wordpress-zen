@@ -69,6 +69,15 @@ function zen_enqueue_home_pond() {
 }
 add_action('wp_enqueue_scripts', 'zen_enqueue_home_pond');
 
+/** The home background should initialize without a touch on optimized pages. */
+function zen_home_pond_script_attributes($attributes) {
+    if (($attributes['id'] ?? '') === 'zen-home-pond-js-module') {
+        $attributes['nowprocket'] = true;
+    }
+    return $attributes;
+}
+add_filter('wp_script_attributes', 'zen_home_pond_script_attributes');
+
 function zen_print_home_pond() {
     if (!zen_should_show_home_pond()) return;
 

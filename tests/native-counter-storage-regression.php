@@ -28,7 +28,18 @@ try {
     counter_storage_check(zen_track_post_view($id) === 1, 'same visitor can retry failed count write');
     // Expiration must also refresh negative/per-request option caches.
     update_option('_transient_timeout_' . $key, time() - 1);
-    counter_storage_check(zen_track_post_view($id) === 2, 'expired five-minute bucket permits a new visit');
+    // Inspect the actual Core expiry delete, not just the final count. An
+    // unlocked delete could erase the bucket written by an overlapping owner.
+    $lease_at_expiry = null;
+    $check_expiry = static function () use (&$lease_at_expiry, $lock_key, $wpdb) {
+        $lease_at_expiry = $wpdb->get_var($wpdb->prepare("SELECT option_value FROM $wpdb->options WHERE option_name = %s", $lock_key));
+    };
+    add_action('delete_option__transient_' . $key, $check_expiry);
+    try { $expired_count = zen_track_post_view($id); }
+    finally { remove_action('delete_option__transient_' . $key, $check_expiry); }
+    counter_storage_check($expired_count === 2, 'expired five-minute bucket permits a new visit');
+    counter_storage_check(is_string($lease_at_expiry) && (int) $lease_at_expiry > time(), 'Core deletes the expired bucket only while Zen owns the lease');
+    counter_storage_check(zen_track_post_view($id) === 2, 'the freshly stored bucket still deduplicates the visitor');
     delete_transient($key);
     add_option($lock_key, (time() - 60) . ':crashed-owner', '', false);
     counter_storage_check(zen_track_post_view($id) === 3, 'expired owner lease is reclaimed atomically');

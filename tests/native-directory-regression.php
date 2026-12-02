@@ -63,15 +63,15 @@ function zen_directory_render($template, $page_id) {
 function zen_directory_warm($page_id) {
     zen_directory_render('page-archives.php', $page_id);
     zen_get_site_uptime();
-    $cache = array(get_transient(zen_archive_cache_key()), get_transient('zen_site_uptime'));
+    $cache = array(get_transient(zen_archive_cache_key()), get_transient(zen_uptime_cache_key()));
     if (!is_array($cache[0]) || !is_array($cache[1])) throw new RuntimeException('Warm-cache positive control failed');
     return $cache;
 }
 function zen_directory_stable($before, $label) {
-    zen_directory_check(get_transient(zen_archive_cache_key()) === $before[0] && get_transient('zen_site_uptime') === $before[1], $label);
+    zen_directory_check(get_transient(zen_archive_cache_key()) === $before[0] && get_transient(zen_uptime_cache_key()) === $before[1], $label);
 }
 function zen_directory_evicted($label) {
-    zen_directory_check(get_transient(zen_archive_cache_key()) === false && get_transient('zen_site_uptime') === false, $label);
+    zen_directory_check(get_transient(zen_archive_cache_key()) === false && get_transient(zen_uptime_cache_key()) === false, $label);
 }
 function zen_directory_cached_url($post_id) {
     $cache = (array) get_transient(zen_archive_cache_key());
@@ -146,7 +146,7 @@ function zen_directory_author() {
     $updated = wp_update_user(array('ID'=>$author_id, 'user_nicename'=>'zen-directory-new-author'));
     zen_directory_check(!is_wp_error($updated) && get_permalink($post_id) !== $old_url, 'author: native nicename update changes permalink');
     zen_directory_check(false === get_transient(zen_archive_cache_key()), 'author: nicename change evicts warm archive');
-    zen_directory_check(get_transient('zen_site_uptime') === $before[1], 'author: nicename change preserves unrelated uptime');
+    zen_directory_check(get_transient(zen_uptime_cache_key()) === $before[1], 'author: nicename change preserves unrelated uptime');
     $html = zen_directory_render('page-archives.php', $page_id);
     zen_directory_check(zen_directory_cached_url($post_id) === get_permalink($post_id) && str_contains($html, esc_url(get_permalink($post_id))), 'author: rebuilt archive uses current nicename URL');
     $before = zen_directory_warm($page_id);
@@ -154,7 +154,7 @@ function zen_directory_author() {
     $deleted = wp_delete_user($author_id, 1);
     zen_directory_check($deleted && (int) get_post($post_id)->post_author === 1 && get_permalink($post_id) !== $old_url, 'author: native deletion reassigns post and changes permalink');
     zen_directory_check(false === get_transient(zen_archive_cache_key()), 'author: reassignment evicts warm archive');
-    zen_directory_check(get_transient('zen_site_uptime') === $before[1], 'author: reassignment preserves unrelated uptime');
+    zen_directory_check(get_transient(zen_uptime_cache_key()) === $before[1], 'author: reassignment preserves unrelated uptime');
     $html = zen_directory_render('page-archives.php', $page_id);
     zen_directory_check(zen_directory_cached_url($post_id) === get_permalink($post_id) && str_contains($html, esc_url(get_permalink($post_id))), 'author: rebuilt reassigned URL matches native permalink');
     zen_directory_option('permalink_structure', '/%postname%/');
@@ -227,7 +227,7 @@ function zen_directory_lifecycle() {
     foreach (array('post_title'=>'Archive headline changed', 'post_name'=>'archive-slug-changed') as $field=>$value) {
         $before = zen_directory_warm($page_id);
         wp_update_post(array('ID'=>$post_id, $field=>$value));
-        zen_directory_check(get_transient(zen_archive_cache_key()) === false && get_transient('zen_site_uptime') === $before[1], "$field edit evicts only the archive");
+        zen_directory_check(get_transient(zen_archive_cache_key()) === false && get_transient(zen_uptime_cache_key()) === $before[1], "$field edit evicts only the archive");
         $html = zen_directory_render('page-archives.php', $page_id);
         zen_directory_check(str_contains($html, esc_html(get_the_title($post_id))) && zen_directory_cached_url($post_id) === get_permalink($post_id), "$field edit refreshes cached title and permalink");
     }
@@ -261,29 +261,29 @@ function zen_directory_lifecycle() {
     foreach (array('home'=>home_url('/directory-base'), 'permalink_structure'=>'/%postname%/') as $key=>$value) {
         $before = zen_directory_warm($page_id);
         zen_directory_option($key, $value);
-        zen_directory_check(get_transient(zen_archive_cache_key()) === false && get_transient('zen_site_uptime') === $before[1], "$key update evicts only archive links");
+        zen_directory_check(get_transient(zen_archive_cache_key()) === false && get_transient(zen_uptime_cache_key()) === $before[1], "$key update evicts only archive links");
     }
     $before = zen_directory_warm($page_id);
     zen_directory_option('zen_site_start_date', '2001-02-03');
-    zen_directory_check(get_transient('zen_site_uptime') === false && get_transient(zen_archive_cache_key()) === $before[0], 'changing explicit start date evicts only uptime');
+    zen_directory_check(get_transient(zen_uptime_cache_key()) === false && get_transient(zen_archive_cache_key()) === $before[0], 'changing explicit start date evicts only uptime');
     zen_directory_check(zen_get_site_uptime()['year'] === '2001', 'configured start date populates uptime cache');
     zen_directory_check(delete_option('zen_site_start_date'), 'native delete removes explicit start date');
-    zen_directory_check(get_transient('zen_site_uptime') === false && get_transient(zen_archive_cache_key()) === $before[0], 'deleting explicit start date evicts only uptime');
+    zen_directory_check(get_transient(zen_uptime_cache_key()) === false && get_transient(zen_archive_cache_key()) === $before[0], 'deleting explicit start date evicts only uptime');
     zen_directory_check(zen_get_site_uptime()['year'] !== '2001', 'uptime falls back after deleting start date');
     add_option('zen_site_start_date', '2002-03-04');
-    zen_directory_check(get_transient('zen_site_uptime') === false && get_transient(zen_archive_cache_key()) === $before[0], 'adding explicit start date evicts only uptime');
+    zen_directory_check(get_transient(zen_uptime_cache_key()) === false && get_transient(zen_archive_cache_key()) === $before[0], 'adding explicit start date evicts only uptime');
     zen_directory_option('timezone_string', 'UTC');
     foreach (array('1970-01-01', '1969-12-31') as $date) {
         zen_get_site_uptime();
         zen_directory_option('zen_site_start_date', $date);
-        zen_directory_check(get_transient('zen_site_uptime') === false, 'editing a historical start date evicts warm uptime');
+        zen_directory_check(get_transient(zen_uptime_cache_key()) === false, 'editing a historical start date evicts warm uptime');
         $uptime = zen_get_site_uptime();
         zen_directory_check($uptime['year'] === substr($date, 0, 4) && $uptime['days'] > 1, "UTC uptime accepts $date");
     }
     zen_directory_option('zen_site_start_date', '1970-01-01');
     zen_get_site_uptime();
     zen_directory_option('timezone_string', 'Asia/Hong_Kong');
-    zen_directory_check(get_transient('zen_site_uptime') === false, 'timezone change evicts cached epoch uptime');
+    zen_directory_check(get_transient(zen_uptime_cache_key()) === false, 'timezone change evicts cached epoch uptime');
     $uptime = zen_get_site_uptime();
     zen_directory_check($uptime['year'] === '1970' && $uptime['days'] > 1, 'positive-offset site accepts a local epoch date before UTC epoch');
     $category = wp_insert_term('Zen directory category', 'category');
@@ -291,15 +291,15 @@ function zen_directory_lifecycle() {
     try {
         $before = zen_directory_warm($page_id);
         wp_update_term($category['term_id'], 'category', array('slug'=>'zen-directory-renamed'));
-        zen_directory_check(get_transient(zen_archive_cache_key()) === false && get_transient('zen_site_uptime') === $before[1], 'category editing evicts only archive links');
+        zen_directory_check(get_transient(zen_archive_cache_key()) === false && get_transient(zen_uptime_cache_key()) === $before[1], 'category editing evicts only archive links');
         $before = zen_directory_warm($page_id);
         wp_delete_term($category['term_id'], 'category');
-        zen_directory_check(get_transient(zen_archive_cache_key()) === false && get_transient('zen_site_uptime') === $before[1], 'category deletion evicts only archive links');
+        zen_directory_check(get_transient(zen_archive_cache_key()) === false && get_transient(zen_uptime_cache_key()) === $before[1], 'category deletion evicts only archive links');
     } finally { wp_delete_term($category['term_id'], 'category'); }
     foreach (array('timezone_string'=>'Asia/Shanghai', 'gmt_offset'=>3) as $key=>$value) {
         $before = zen_directory_warm($page_id);
         zen_directory_option($key, $value);
-        zen_directory_check(get_transient('zen_site_uptime') === false && get_transient(zen_archive_cache_key()) === $before[0], "$key update evicts only uptime");
+        zen_directory_check(get_transient(zen_uptime_cache_key()) === false && get_transient(zen_archive_cache_key()) === $before[0], "$key update evicts only uptime");
     }
     // Native language-taxonomy events without depending on a multilingual plugin.
     $registered_here = !taxonomy_exists('language');
@@ -311,10 +311,10 @@ function zen_directory_lifecycle() {
         $post_id = zen_directory_post();
         $before = zen_directory_warm($page_id);
         wp_set_object_terms($post_id, array((int) $term['term_id']), 'language');
-        zen_directory_check(get_transient(zen_archive_cache_key()) === false && get_transient('zen_site_uptime') === $before[1], 'language relation evicts archive only');
+        zen_directory_check(get_transient(zen_archive_cache_key()) === false && get_transient(zen_uptime_cache_key()) === $before[1], 'language relation evicts archive only');
         $before = zen_directory_warm($page_id);
         wp_set_object_terms($post_id, array(), 'language');
-        zen_directory_check(get_transient(zen_archive_cache_key()) === false && get_transient('zen_site_uptime') === $before[1], 'language removal evicts archive only');
+        zen_directory_check(get_transient(zen_archive_cache_key()) === false && get_transient(zen_uptime_cache_key()) === $before[1], 'language removal evicts archive only');
     } finally {
         foreach ($GLOBALS['zen_directory_terms'] as list($term_id, $taxonomy)) wp_delete_term($term_id, $taxonomy);
         $GLOBALS['zen_directory_terms'] = array();
@@ -340,6 +340,23 @@ function zen_directory_archive_overlap() {
         remove_filter('pre_set_transient_' . $key, $during_store);
         delete_transient($key);
     }
+}
+
+function zen_directory_uptime_overlap() {
+    zen_directory_option('zen_site_start_date', '2010-01-01');
+    zen_directory_check(zen_get_site_uptime()['year'] === '2010', 'uptime overlap starts with a real old build');
+    zen_clear_uptime_cache();
+    $key = function_exists('zen_uptime_cache_key') ? zen_uptime_cache_key() : 'zen_site_uptime';
+    $during_store = static function ($uptime) {
+        update_option('zen_site_start_date', '2020-01-01');
+        return $uptime;
+    };
+    add_filter('pre_set_transient_' . $key, $during_store);
+    try { $old = zen_get_site_uptime(); }
+    finally { remove_filter('pre_set_transient_' . $key, $during_store); }
+    zen_directory_check($old['year'] === '2010' && get_option('zen_site_start_date') === '2020-01-01', 'real date write overlaps the late old uptime build');
+    zen_directory_check(zen_get_site_uptime()['year'] === '2020', 'late uptime build cannot repopulate the active cache');
+    delete_transient($key);
 }
 
 function zen_directory_nested_link() {
@@ -775,17 +792,18 @@ function zen_directory_guestbook() {
 try {
     wp_set_current_user(0);
     if (in_array($zen_directory_slice, array('all', 'uptime'), true)) {
+        zen_directory_uptime_overlap();
         zen_directory_option('zen_site_start_date', '');
         zen_directory_option('timezone_string', 'UTC');
         $open = zen_directory_post(array('post_date'=>'1902-01-02 00:00:00', 'post_date_gmt'=>'1902-01-02 00:00:00'));
         $locked = zen_directory_post(array('post_date'=>'1901-01-02 00:00:00', 'post_date_gmt'=>'1901-01-02 00:00:00', 'post_password'=>'fixture-lock'));
         zen_directory_check(zen_get_site_uptime()['year'] === '1902', 'uptime skips an older password-protected article');
         wp_update_post(array('ID'=>$locked, 'post_password'=>'new-lock'));
-        zen_directory_check(is_array(get_transient('zen_site_uptime')), 'changing a nonempty password preserves the uptime cache');
+        zen_directory_check(is_array(get_transient(zen_uptime_cache_key())), 'changing a nonempty password preserves the uptime cache');
         wp_update_post(array('ID'=>$locked, 'post_password'=>''));
-        zen_directory_check(get_transient('zen_site_uptime') === false && zen_get_site_uptime()['year'] === '1901', 'removing the password refreshes warm uptime');
+        zen_directory_check(get_transient(zen_uptime_cache_key()) === false && zen_get_site_uptime()['year'] === '1901', 'removing the password refreshes warm uptime');
         wp_update_post(array('ID'=>$locked, 'post_password'=>'fixture-lock'));
-        zen_directory_check(get_transient('zen_site_uptime') === false && zen_get_site_uptime()['year'] === '1902', 'adding a password refreshes warm uptime');
+        zen_directory_check(get_transient(zen_uptime_cache_key()) === false && zen_get_site_uptime()['year'] === '1902', 'adding a password refreshes warm uptime');
         zen_directory_option('zen_site_start_date', '1910-01-01');
         zen_directory_check(zen_get_site_uptime()['year'] === '1910', 'explicit start date still takes precedence');
         zen_directory_option('zen_site_start_date', '');
@@ -818,7 +836,7 @@ try {
     foreach ($zen_directory_terms as list($term_id, $taxonomy)) wp_delete_term($term_id, $taxonomy);
     foreach ($zen_directory_options as $key=>$value) { if ($value === null) delete_option($key); else update_option($key, $value); }
     delete_transient(zen_archive_cache_key());
-    delete_transient('zen_site_uptime');
+    delete_transient(zen_uptime_cache_key());
     wp_set_current_user($zen_directory_old_user);
     if ($zen_directory_old_cookie === null) unset($_COOKIE['wp-postpass_' . COOKIEHASH]);
     else $_COOKIE['wp-postpass_' . COOKIEHASH] = $zen_directory_old_cookie;

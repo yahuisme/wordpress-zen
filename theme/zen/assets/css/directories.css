@@ -59,7 +59,6 @@
 .zen-notes-board #zen-comment-email-help { display: block; margin-block-start: 4px; }
 .zen-notes-stream { margin-block-start: 32px; }
 .zen-notes-stream > h2 { margin-block-end: 16px; }
-#zen-notes-entries :is(li, article)[id] { scroll-margin-block-start: 6rem; }
 
 @media (min-width: 640px) {
     .zen-notes-board .comment-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -251,7 +250,7 @@
 }
 .zen-tag-item a:is(:hover, :focus-visible:not([data-zen-pointer-focus])) { color: var(--zen-accent); text-decoration: underline; }
 
-/* Keep Core's form, label, GET action and submit control. */
+/* Keep the native search form, label, GET action and submit control. */
 .zen-search-heading:not(.zen-search-heading--blank) { margin-block-end: 24px; }
 .zen-inline-search {
     max-width: 42rem;

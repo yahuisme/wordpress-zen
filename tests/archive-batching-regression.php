@@ -11,6 +11,7 @@ function home_url(){return 'https://example.test';}
 function get_transient($key){return $GLOBALS['cache'][$key]??false;}
 function set_transient($key,$value,$ttl){$GLOBALS['cache'][$key]=$value;}
 function get_option($key,$default=false){return $default;}
+function is_multisite(){return false;}
 function get_post_type($id){return 'post';}
 function get_the_title($post=null){return $post ? 'Post '.$post->ID : 'Archives';}
 function get_permalink($post){return '/post/'.$post->ID;}

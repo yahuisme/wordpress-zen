@@ -94,6 +94,7 @@
                 if (!editors[index]) {
                     var instance = window.wp.codeEditor.initialize(field, {
                         codemirror: {
+                            ...window.wp.codeEditor.defaultSettings?.codemirror,
                             screenReaderLabel: field.labels[0].textContent.trim()
                         },
                         onTabNext: function () { focusCode(index + 1); },

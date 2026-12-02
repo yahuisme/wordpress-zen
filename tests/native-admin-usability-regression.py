@@ -5,7 +5,7 @@ import os
 import subprocess
 import sys
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, sync_playwright
 
 fixture = Path(sys.argv[1]).resolve()
 origin = 'http://127.0.0.1:18765'
@@ -26,8 +26,8 @@ def option(name):
     return json.loads(wp('option', 'get', name, '--format=json'))
 
 
-identity = json.loads(wp('eval', 'echo wp_json_encode([wp_get_environment_type(),home_url(),FQDB,get_template()]);'))
-assert identity == ['local', origin, str(fixture / 'db/zen.sqlite'), 'zen'], identity
+identity = json.loads(wp('eval', 'echo wp_json_encode([wp_get_environment_type(),home_url(),realpath(FQDB),get_template()]);'))
+assert identity == ['local', origin, str((fixture / 'db/zen.sqlite').resolve(strict=True)), 'zen'], identity
 admin = json.loads((fixture / 'fixture.json').read_text())['admin']
 rows = []
 
@@ -117,15 +117,26 @@ with sync_playwright() as p:
         'body': '<noscript>Native editor fallback</noscript>',
         'footer': '<script>window.zenEditorFooter = true;</script>',
     }
+    context.grant_permissions(['clipboard-read', 'clipboard-write'], origin=origin)
     for position in fields:
         editor = page.locator('#zen_code_' + position + ' + .CodeMirror')
         assert editor.is_visible()
         assert editor.evaluate('e=>e.CodeMirror.getOption("lineNumbers")')
+        assert editor.evaluate('e=>e.CodeMirror.getOption("mode")') == 'htmlmixed'
+        assert editor.evaluate('e=>e.CodeMirror.getOption("lineWrapping")') is True
         assert editor.evaluate('e=>e.CodeMirror.getOption("lint")') is False
         editor.evaluate('e=>e.CodeMirror.focus()')
         page.keyboard.press('Control+a')
-        page.keyboard.insert_text(values[position])
-        page.wait_for_function('(data)=>document.getElementById(data.id).value===data.value', arg={'id':'zen_code_'+position,'value':values[position]})
+        # CDP insertText sends one text event; a contenteditable can strip LF in
+        # that event. Paste the full snippet the way an administrator would.
+        page.evaluate('text=>navigator.clipboard.writeText(text)', values[position])
+        page.keyboard.press('Control+v')
+        try:
+            page.wait_for_function('(data)=>document.getElementById(data.id).value===data.value',
+                                   arg={'id':'zen_code_'+position,'value':values[position]}, timeout=2500)
+        except PlaywrightTimeoutError as error:
+            raise AssertionError((position, repr(page.locator('#zen_code_' + position).input_value()),
+                                  repr(editor.evaluate('e=>e.CodeMirror.getValue()')), repr(values[position]))) from error
         actual = page.locator('#zen_code_' + position).input_value()
         assert actual == values[position], (position, repr(actual), repr(values[position]), editor.evaluate('e=>e.CodeMirror.getValue()'))
     head = page.locator('#zen_code_head + .CodeMirror')

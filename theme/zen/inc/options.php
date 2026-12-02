@@ -65,7 +65,9 @@ function zen_register_options() {
     foreach (zen_option_schema() as $key => list($default, $sanitize)) {
         register_setting('zen_options', $key, array(
             'type'              => gettype($default),
-            'sanitize_callback' => $sanitize,
+            'sanitize_callback' => 'zen_sanitize_checkbox' === $sanitize
+                ? static fn($value) => zen_sanitize_checkbox($value, $key)
+                : $sanitize,
         ));
     }
 
@@ -88,6 +90,44 @@ function zen_register_options() {
 }
 add_action('admin_init', 'zen_register_options');
 
+/** Accept only this site's Zen settings page, including Core's root-relative referer. */
+function zen_is_settings_save_return($location, $relative_to_options = false) {
+    if (!is_string($location) || $location === '') return false;
+    $target = wp_parse_url($location);
+    $admin = wp_parse_url(admin_url('admin.php'));
+    if (!$target || !isset($target['path'], $target['query']) || !isset($admin['scheme'], $admin['host'], $admin['path'])) return false;
+    $path = $target['path'];
+    if (isset($target['host']) || isset($target['scheme'])) {
+        $default_port = strtolower($admin['scheme']) === 'https' ? 443 : 80;
+        if (isset($target['user']) || isset($target['pass']) || strcasecmp($target['host'] ?? '', $admin['host']) !== 0
+            || strcasecmp($target['scheme'] ?? $admin['scheme'], $admin['scheme']) !== 0
+            || ($target['port'] ?? $default_port) !== ($admin['port'] ?? $default_port)) return false;
+    } elseif ($relative_to_options && !str_starts_with($path, '/')) {
+        // Core's options.php and the settings screen are in the same directory.
+        $path = rtrim(dirname($admin['path']), '/') . '/' . $path;
+    }
+    if (!str_starts_with($path, '/')) return false;
+
+    // Compare the path the browser resolves, but leave the Location spelling
+    // and fragment from the redirect filter untouched.
+    $segments = explode('/', substr($path, 1));
+    $resolved = array();
+    $last = count($segments) - 1;
+    foreach ($segments as $index => $segment) {
+        $dots = str_ireplace('%2e', '.', $segment);
+        if ($dots === '..') array_pop($resolved);
+        if ($dots !== '.' && $dots !== '..') $resolved[] = $segment;
+        elseif ($index === $last) $resolved[] = '';
+    }
+    if ('/' . implode('/', $resolved) !== $admin['path']) return false;
+    parse_str($target['query'], $args);
+    return ($args['page'] ?? '') === 'zen-options';
+}
+
+function zen_settings_notice_key($submission) {
+    return 'zen_save_' . get_current_user_id() . '_' . $submission;
+}
+
 /** Keep Core's capability, nonce and save flow; verify the values it attempted to save. */
 function zen_prepare_settings_save($allowed) {
     global $action, $option_page;
@@ -95,11 +135,6 @@ function zen_prepare_settings_save($allowed) {
     if ('zen_options' !== $option_page || 'update' !== $action || !isset($allowed['zen_options'])) {
         return $allowed;
     }
-
-    // Core appends settings-updated to the form's referer, which may be a reset result.
-    add_filter('wp_redirect', static function ($location) {
-        return $location ? remove_query_arg('zen_reset', $location) : $location;
-    });
 
     $zen_options = zen_get_option_defaults();
     $code_fields = zen_code_fields();
@@ -128,7 +163,6 @@ function zen_prepare_settings_save($allowed) {
         }, 9);
     }
 
-    if (!$submitted) return $allowed;
     $expected = array();
     foreach (array_keys($submitted) as $key) {
         add_filter('sanitize_option_' . $key, static function ($value) use ($key, &$expected) {
@@ -138,7 +172,13 @@ function zen_prepare_settings_save($allowed) {
     }
     // Core ignores update_option()'s result (false also means unchanged).
     // Check the sanitized values just before Core persists the redirect notices.
-    add_filter('pre_set_transient_settings_errors', static function ($notices) use (&$expected) {
+    $zen_return = 'POST' === ($_SERVER['REQUEST_METHOD'] ?? '') && zen_is_settings_save_return(wp_get_referer());
+    if ($zen_return) {
+        // A stale settings-updated marker must not let Core read and consume
+        // another form's notices while preparing this request's results.
+        add_filter('pre_transient_settings_errors', '__return_empty_array', PHP_INT_MAX);
+    }
+    $capture = static function ($notices) use (&$expected, $zen_return, &$capture) {
         $failed = array();
         foreach ($expected as $key => $value) {
             // A rejected value can return Core's false sentinel for an absent row.
@@ -152,19 +192,70 @@ function zen_prepare_settings_save($allowed) {
                 );
             }
         }
-        if (!$failed) return $notices;
-        foreach ($notices as $index => $notice) {
-            if ('settings_updated' === $notice['code'] && in_array($notice['type'], array('success', 'updated'), true)) {
-                unset($notices[$index]);
+        if ($failed) {
+            foreach ($notices as $index => $notice) {
+                if ('settings_updated' === $notice['code'] && in_array($notice['type'], array('success', 'updated'), true)) {
+                    unset($notices[$index]);
+                }
+            }
+            $notices = array_merge($notices, $failed);
+        }
+        if (!$zen_return) return $notices;
+
+        // This filter cannot veto a write by returning an empty value. Finish
+        // only the native controller's final handoff, after it has validated
+        // the nonce and saved. Ignore settings_errors writes made by extensions.
+        $referer = wp_get_referer();
+        if (zen_is_settings_save_return($referer)) {
+            foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 6) as $frame) {
+                if ($frame['function'] === 'set_transient' && ($frame['file'] ?? '') === ABSPATH . 'wp-admin/options.php') {
+                    remove_filter('pre_set_transient_settings_errors', $capture, PHP_INT_MAX);
+                    zen_finish_settings_save($notices, add_query_arg('settings-updated', 'true', $referer));
+                }
             }
         }
-        return array_merge($notices, $failed);
-    });
+        return $notices;
+    };
+    add_filter('pre_set_transient_settings_errors', $capture, PHP_INT_MAX);
     return $allowed;
 }
 add_action('load-options.php', static function () {
     add_filter('allowed_options', 'zen_prepare_settings_save');
 });
+
+/** Replace only Zen's save state without re-serializing the destination query. */
+function zen_settings_save_redirect_url($target, $submission) {
+    $fragment = explode('#', $target, 2);
+    [$path, $query] = explode('?', $fragment[0], 2);
+    $fields = array('settings-updated' => true, 'zen_save' => true, 'zen_reset' => true);
+    $parameters = array_filter(explode('&', $query), static function ($parameter) use ($fields) {
+        // Identify PHP's effective key (including encoded and array forms),
+        // but retain every unrelated field's original bytes and position.
+        parse_str($parameter, $parsed);
+        return !array_intersect_key($parsed, $fields);
+    });
+    $parameters[] = 'settings-updated=true';
+    $parameters[] = 'zen_save=' . rawurlencode($submission);
+    return $path . '?' . implode('&', $parameters) . (isset($fragment[1]) ? '#' . $fragment[1] : '');
+}
+
+function zen_finish_settings_save($notices, $location) {
+    add_filter('wp_redirect', static function ($target) use ($notices) {
+        if (!zen_is_settings_save_return($target, true)) {
+            // Another plugin chose a different screen. Preserve the Core
+            // handoff there without adding any Zen-specific redirect args.
+            remove_filter('pre_transient_settings_errors', '__return_empty_array', PHP_INT_MAX);
+            if ($target) set_transient('settings_errors', $notices, 30);
+            return $target;
+        }
+
+        $submission = wp_generate_uuid4();
+        if (!set_transient(zen_settings_notice_key($submission), $notices, MINUTE_IN_SECONDS)) $submission = 'unavailable';
+        return zen_settings_save_redirect_url($target, $submission);
+    }, PHP_INT_MAX);
+    wp_redirect($location);
+    exit;
+}
 
 function zen_check_reset_request($action) {
     if (!current_user_can('manage_options')) {
@@ -213,8 +304,7 @@ function zen_reset_options() {
         if (!$can_reset_code && isset($code_fields[$key])) continue;
         if (get_option($key, $missing) !== $missing && !delete_option($key)) $failed = true;
     }
-    delete_transient('zen_site_uptime');
-    zen_clear_archives_cache();
+    zen_clear_post_directory_caches();
 
     wp_safe_redirect(add_query_arg(array(
         'page'      => 'zen-options',
@@ -237,8 +327,11 @@ foreach (zen_code_fields() as $zen_key => list($zen_hook)) {
     add_action($zen_hook, static fn() => zen_print_custom_code($zen_key), 20);
 }
 
-function zen_sanitize_checkbox($value) {
-    return empty($value) ? 0 : 1;
+function zen_sanitize_checkbox($value, $key) {
+    if (in_array($value, array(0, 1, '0', '1'), true)) return (int) $value;
+
+    add_settings_error($key, $key . '_invalid', __('请选择有效的开关值；已保留上次保存值。', 'zen'));
+    return get_option($key);
 }
 
 function zen_sanitize_excerpt_length($value) {
@@ -397,6 +490,11 @@ function zen_options_menu() {
     );
 }
 add_action('admin_menu', 'zen_options_menu');
+add_action('load-toplevel_page_zen-options', static function () {
+    // The admin header and extension notices can call get_settings_errors()
+    // before the page callback. Keep Core's shared mailbox off this screen.
+    add_filter('pre_transient_settings_errors', '__return_empty_array', PHP_INT_MAX);
+});
 
 function zen_option_labels() {
     $labels = array_map(static fn($field) => __($field[2], 'zen'), zen_option_schema());
@@ -409,7 +507,27 @@ function zen_option_labels() {
 /** Collect linked errors only for controls present on the current settings page. */
 function zen_settings_page_errors($labels) {
     global $wp_settings_errors;
-    $notices = get_settings_errors();
+    $save_return = $_GET['settings-updated'] ?? null;
+    $original_notices = $notices = (array) $wp_settings_errors;
+    if ('true' === $save_return && isset($_GET['zen_save'])) {
+        $submission = $_GET['zen_save'];
+        $saved = false;
+        if (is_string($submission) && preg_match('/\A[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\z/', $submission)) {
+            $key = zen_settings_notice_key($submission);
+            $saved = get_transient($key);
+            if (is_array($saved) && !delete_transient($key)) $saved = false;
+        }
+        if (is_array($saved)) {
+            $notices = array_merge($notices, $saved);
+        } else {
+            $notices[] = array(
+                'setting' => 'zen_options',
+                'code'    => 'zen_save_unavailable',
+                'message' => __('无法显示本次保存结果，请检查当前设置。', 'zen'),
+                'type'    => 'warning',
+            );
+        }
+    }
     $fields = $remaining = array();
     foreach ($notices as $notice) {
         $key = $notice['setting'];
@@ -420,11 +538,14 @@ function zen_settings_page_errors($labels) {
         }
     }
     // Let Core render unrelated notices (including extensions) in its usual format.
+    // Do not load another settings screen's shared notices during that render.
+    unset($_GET['settings-updated']);
     $wp_settings_errors = $remaining;
     try {
         settings_errors();
     } finally {
-        $wp_settings_errors = $notices;
+        $wp_settings_errors = $original_notices;
+        if ($save_return !== null) $_GET['settings-updated'] = $save_return;
     }
     return $fields;
 }
@@ -698,7 +819,9 @@ function zen_track_post_view($post_id = 0) {
     // Canonicalize IPv6 so equivalent spellings share the five-minute bucket.
     $ip = inet_ntop(inet_pton($ip));
     $dedupe_key = 'zen_viewed_' . $post_id . '_' . md5($ip);
-    if (false !== get_transient($dedupe_key)) {
+    // WordPress may delete an expired DB-backed transient during a read.
+    // Only the external-cache lookup is safe before taking the writer lease.
+    if (wp_using_ext_object_cache() && false !== get_transient($dedupe_key)) {
         return $count;
     }
     // Serialize the cold metadata insert, increment and IP bucket together.

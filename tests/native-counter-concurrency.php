@@ -28,8 +28,10 @@ if ($mode === 'create') {
     $ready = false;
     $key = 'zen_viewed_' . $id . '_' . md5(inet_ntop(inet_pton($argv[4])));
     add_action('set_transient_' . $key, function () use ($barrier) { file_put_contents($barrier . '.bucket.' . getmypid(), "set\n", FILE_APPEND); });
-    add_filter('transient_' . $key, function ($value) use ($barrier, &$ready) {
-        if (!$ready) {
+    // Rendezvous before either worker acquires the lease. A DB transient
+    // lookup can delete an expired row and now runs inside the lease.
+    add_filter('query', function ($query) use ($barrier, &$ready, $wpdb, $id) {
+        if (!$ready && str_starts_with($query, "INSERT IGNORE INTO $wpdb->options ") && str_contains($query, "'zen_view_lock_$id'")) {
             $ready = true;
             touch($barrier . '.' . getmypid());
             $until = microtime(true) + 10;
@@ -38,7 +40,7 @@ if ($mode === 'create') {
                 usleep(1000);
             }
         }
-        return $value;
+        return $query;
     });
     $count = zen_track_post_view($id);
     echo json_encode(array('count' => $count));

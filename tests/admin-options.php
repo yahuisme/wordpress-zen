@@ -16,6 +16,7 @@ function apply_save_filters($hook, $value) {
     return $value;
 }
 function wp_unslash($value) { return stripslashes($value); }
+function wp_get_referer() { return false; }
 function sanitize_text_field($text) { return is_string($text) ? trim(strip_tags($text)) : ''; }
 function current_user_can($cap) { return $GLOBALS['caps'][$cap] ?? false; }
 function register_setting($group, $key, $args) { $GLOBALS['settings'][$key] = $args; }
@@ -155,6 +156,18 @@ test('invalid choices keep saved selections and leave unset options unset', func
     } finally {
         $GLOBALS['options'] = array();
     }
+});
+test('checkbox accepts only the native string values and their integer equivalents', function () {
+    $key = 'zen_show_reading_count';
+    $sanitize = $GLOBALS['settings'][$key]['sanitize_callback'];
+    foreach (array('0', '1', 0, 1) as $value) expect($sanitize($value) === (int) $value, 'valid checkbox value was rejected');
+    $before = count($GLOBALS['errors']);
+    $GLOBALS['options'][$key] = '0';
+    $invalid = array(false, true, '', 'yes', '01', 2, null, array());
+    foreach ($invalid as $value) expect($sanitize($value) === '0', 'invalid input changes the raw stored value');
+    unset($GLOBALS['options'][$key]);
+    expect($sanitize('yes') === false, 'invalid input materializes a missing row');
+    expect(array_column(array_slice($GLOBALS['errors'], $before), 'code') === array_fill(0, count($invalid) + 1, $key . '_invalid'), 'each invalid input reports the matching field error');
 });
 test('malformed footer values preserve saved HTML and report a native settings error', function () {
     zen_register_options();

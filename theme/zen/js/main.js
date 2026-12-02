@@ -396,7 +396,7 @@ const zenInit = () => {
     if (lightbox && lightboxImg) {
         const closeBtn = document.getElementById('lightbox-close');
         const images = document.querySelectorAll('.entry-content img, .wp-block-image img');
-        const nativeImageOwner = 'a, button, summary, label, .wp-lightbox-container';
+        const nativeImageOwner = 'a, button, summary, label, .wp-lightbox-container, .wp-block-cover__image-background, [aria-hidden="true"]';
         let lightboxTrigger;
 
         images.forEach(img => {
@@ -753,7 +753,7 @@ const zenInit = () => {
 
             // Keyboard input during the close transition takes precedence over the closing click.
             const keysAtClose = modalKeySequence;
-            drawerCloseTimer = setTimeout(() => {
+            const finishClose = () => {
                 tocOverlay.classList.add('hidden');
                 // A11y Cleanup
                 headerTocBtn.setAttribute('aria-expanded', 'false');
@@ -763,7 +763,9 @@ const zenInit = () => {
                 if (drawerNavigationTarget) focusContentTarget(drawerNavigationTarget);
                 else restoreModalFocus(headerTocBtn, pointer && keysAtClose === modalKeySequence);
                 drawerNavigationTarget = null;
-            }, 300);
+            };
+            if (reduceMotionQuery?.matches) finishClose();
+            else drawerCloseTimer = setTimeout(finishClose, 300);
         };
 
         headerTocBtn.addEventListener('click', openDrawer);
@@ -998,13 +1000,15 @@ const zenInit = () => {
             searchModal.classList.remove('is-open');
             searchModal.classList.add('opacity-0');
             const keysAtClose = modalKeySequence;
-            searchCloseTimer = setTimeout(() => {
+            searchToggle.setAttribute('aria-expanded', 'false');
+            const finishClose = () => {
                 searchModal.classList.add('hidden');
                 searchCloseTimer = null;
                 unlockModal();
                 restoreModalFocus(lastActiveElementBeforeSearch, pointer && keysAtClose === modalKeySequence);
-            }, 320);
-            searchToggle.setAttribute('aria-expanded', 'false');
+            };
+            if (reduceMotionQuery?.matches) finishClose();
+            else searchCloseTimer = setTimeout(finishClose, 180);
         };
 
         const searchReturnTarget = () => document.activeElement === document.body ? searchToggle : document.activeElement;

@@ -118,6 +118,7 @@ function get_template_part($slug, $name = null, $args = array()) {
 function get_bloginfo($key) { return array('name' => '站点名称', 'description' => '记录技术与日常')[$key] ?? ''; }
 function home_url($path = '') { return 'https://example.test' . $path; }
 function get_option($name, $default = false) { return $GLOBALS['native_options'][$name] ?? $default; }
+function is_multisite() { return false; }
 function get_posts($args) { return array(); }
 function get_post($id) { return (object) array('ID' => $id, 'post_type' => 'page', 'post_status' => 'publish'); }
 function set_transient(...$args) {}

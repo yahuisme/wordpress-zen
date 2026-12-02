@@ -55,6 +55,9 @@ function esc_url($value) { return esc_html($value); }
 // Identity sanitizer only for trusted fixed fixtures, not a wp_kses security test.
 function wp_kses($html, $allowed) { return $html; }
 function get_option($key, $default = false) { return $GLOBALS['zen_test_options'][$key] ?? $default; }
+function is_multisite() { return false; }
+function wp_generate_uuid4() { static $generation = 0; return 'fixture-generation-' . ++$generation; }
+function update_option($key, $value, $autoload = null) { $GLOBALS['zen_test_options'][$key] = $value; }
 function get_transient($key) { return $GLOBALS['zen_test_transients'][$key] ?? false; }
 function delete_transient($key) { unset($GLOBALS['zen_test_transients'][$key]); }
 function paginate_links($args) {
@@ -122,11 +125,11 @@ foreach (array(
 
 foreach (array('add', 'update', 'delete') as $operation) {
     zen_test("$operation start date invalidates populated uptime cache", function () use ($operation) {
-        $GLOBALS['zen_test_transients']['zen_site_uptime'] = array('year' => '2000', 'days' => 100);
+        $GLOBALS['zen_test_transients'][zen_uptime_cache_key()] = array('year' => '2000', 'days' => 100);
         foreach ($GLOBALS['zen_test_hooks'][$operation . '_option_zen_site_start_date'] ?? array() as $callback) {
             $callback();
         }
-        zen_expect(false === get_transient('zen_site_uptime'), 'stale uptime survives option hook');
+        zen_expect(false === get_transient(zen_uptime_cache_key()), 'stale uptime survives option hook');
     });
 }
 

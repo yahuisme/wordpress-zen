@@ -7,8 +7,8 @@ get_header();
 $archive_locked = post_password_required();
 $archives_posts = array();
 if (!$archive_locked) {
-    $archive_cache_key = zen_archive_cache_key();
-    $archives_posts = get_transient($archive_cache_key);
+    $archive_cache_key = zen_archive_cache_key($archive_authors);
+    $archives_posts = $archive_cache_key === null ? false : get_transient($archive_cache_key);
 
     if (!is_array($archives_posts)) {
         $archives_posts = array();
@@ -29,6 +29,19 @@ if (!$archive_locked) {
                 'update_post_meta_cache' => false,
                 'update_post_term_cache' => $archive_prime_categories,
             ));
+
+            // Build author URLs from the same snapshot as the cache key. A
+            // request-local WP_Post can still carry the author before a transfer.
+            if ($archive_authors !== null) {
+                foreach ($archives_query->posts as $index => $archive_post) {
+                    $author = $archive_authors[$archive_post->ID] ?? null;
+                    if ($author !== null && (int) $archive_post->post_author !== (int) $author) {
+                        $current = clone $archive_post;
+                        $current->post_author = (int) $author;
+                        $archives_query->posts[$index] = $current;
+                    }
+                }
+            }
 
             // We bypass the secondary Loop, so Core's usual author priming does not run.
             if ($archive_prime_authors && $archives_query->posts) {
@@ -54,7 +67,7 @@ if (!$archive_locked) {
             unset($archives_query);
         } while ($archive_has_more);
 
-        set_transient($archive_cache_key, $archives_posts, HOUR_IN_SECONDS);
+        if ($archive_cache_key !== null) set_transient($archive_cache_key, $archives_posts, HOUR_IN_SECONDS);
     }
 }
 ?>

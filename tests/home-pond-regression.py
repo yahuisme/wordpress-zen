@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -134,7 +135,7 @@ with sync_playwright() as playwright:
     # ResizeObserver runs after animation callbacks, just before paint. A
     # callback that resets the bitmap here exposes an empty frame on resize.
     for height in (783, 844, 796, 844):
-        result = canvas.evaluate('''(canvas, height) => new Promise(resolve => {
+        result = canvas.evaluate('''(canvas, height) => new Promise((resolve, reject) => {
             const hasInk = () => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
                 .data.some((value, i) => i % 4 === 3 && value > 0);
             const before = {height: canvas.height, ink: hasInk()};
@@ -142,9 +143,15 @@ with sync_playwright() as playwright:
                 if (canvas.getBoundingClientRect().height !== height) return;
                 observer.disconnect();
                 const observed = {height: canvas.height, ink: hasInk()};
-                requestAnimationFrame(() => resolve({before, observed,
-                    next: {height: canvas.height, ink: hasInk()}}));
+                requestAnimationFrame(() => {
+                    clearTimeout(deadline);
+                    resolve({before, observed, next: {height: canvas.height, ink: hasInk()}});
+                });
             });
+            const deadline = setTimeout(() => {
+                observer.disconnect();
+                reject(new Error(`Pond did not resize and repaint at ${height}px`));
+            }, 3000);
             observer.observe(canvas);
             requestAnimationFrame(() => { canvas.style.height = `${height}px`; });
         })''', height)
@@ -156,6 +163,37 @@ with sync_playwright() as playwright:
     if len(sys.argv) > 2:
         page.screenshot(path=str(Path(sys.argv[2]) / 'zen-koi-mobile.png'))
     print('PASS responsive auto population, canvas rendering, feeding, theme and reduced motion', flush=True)
+
+    # Replay the script-tag delay used by WP Rocket on the mobile homepage.
+    # No input even when the independent main script has been delayed.
+    def delay_until_interaction(route):
+        response = route.fetch()
+        html = response.text()
+
+        def delay(match):
+            tag = match[0]
+            if re.search(r'\snowprocket(?=\s|=|>)', tag):
+                return tag
+            tag = re.sub(r'\stype=["\'][^"\']*["\']', '', tag)
+            return tag.replace('<script', '<script type="text/rocketlazyloadscript"', 1).replace(' src=', ' data-rocket-src=')
+
+        html, count = re.subn(r'<script\b[^>]*\sid=["\'](?:zen-main-js|zen-home-pond-js-module)["\'][^>]*>', delay, html)
+        assert count == 2, 'Expected the actual homepage module and main script'
+        route.fulfill(response=response, body=html)
+
+    page.route(home, delay_until_interaction)
+    visit(home)
+    assert page.locator('#zen-main-js').get_attribute('type') == 'text/rocketlazyloadscript', 'Delay emulation must be active'
+    assert page.locator('#zen-home-pond-js-module').get_attribute('type') == 'module', 'WP Rocket must not defer the pond until touch'
+    motion.wait_for()
+    instrument()
+    assert state()['count'] == 3, state()
+    assert canvas.evaluate('''e => new Uint32Array(e.getContext('2d')
+        .getImageData(0, 0, e.width, e.height).data.buffer).some(Boolean)'''), 'Pond must paint before any touch'
+    if len(sys.argv) > 2:
+        page.screenshot(path=str(Path(sys.argv[2]) / 'zen-pond-no-touch.png'))
+    page.unroute(home, delay_until_interaction)
+    print('PASS mobile pond paints without any input when other scripts wait for interaction', flush=True)
 
     mobile.send('Emulation.clearDeviceMetricsOverride')
     mobile.detach()

@@ -19,6 +19,7 @@ function zen_get_option($key) { return 'editorial'; }
 define('ABSPATH', dirname(TEMPLATE_PATH) . '/');
 require ABSPATH . 'inc/template-tags.php';
 function get_option($k, $default = false) { return $default; }
+function is_multisite() { return false; }
 function get_transient($k) {
  if ($k !== zen_archive_cache_key()) throw new RuntimeException('Unexpected archive cache key');
  $rows = array();

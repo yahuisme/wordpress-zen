@@ -722,6 +722,12 @@ body .font-serif {
 .admin-bar #comments {
     scroll-margin-top: 144px;
 }
+/* Build the offset from the same sticky header and toolbar values as the header. */
+#respond,
+.comment-list :is(li[id^="comment-"], article[id^="div-comment-"]),
+#zen-notes-entries :is(li[id^="comment-"], article[id^="div-comment-"]) {
+    scroll-margin-block-start: calc(var(--zen-header-height) + var(--zen-header-top, 0px) + var(--zen-space-2));
+}
 @media (min-width: 768px) {
     .zen-site-logo { max-width: min(120px, 55%); }
 }

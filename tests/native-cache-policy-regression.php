@@ -72,7 +72,7 @@ try {
     $new_url = get_permalink($zen_cache_policy_post);
     zen_cache_policy_check($old_url !== $new_url, 'changing the default category changes native uncategorized permalink without saving the post');
     zen_cache_policy_check(false === get_transient(zen_archive_cache_key()), 'default category change evicts cached category-based archive URLs');
-    zen_cache_policy_check(get_transient('zen_site_uptime') === $old_uptime, 'default category change preserves unrelated uptime');
+    zen_cache_policy_check(get_transient(zen_uptime_cache_key()) === $old_uptime, 'default category change preserves unrelated uptime');
     zen_cache_policy_check(zen_cache_policy_warm($zen_cache_policy_page, $zen_cache_policy_post) === $new_url, 'rewarmed archive follows native new fallback category');
     $stable = get_transient(zen_archive_cache_key());
     update_option('default_category', $zen_cache_policy_terms[1]);
@@ -131,7 +131,7 @@ try {
     foreach ($zen_cache_policy_authors as $author_id) wp_delete_user($author_id);
     foreach ($zen_cache_policy_terms as $zen_cache_policy_term_id) wp_delete_term($zen_cache_policy_term_id, 'category');
     foreach (array_keys($zen_cache_policy_keys) as $key) delete_transient($key);
-    delete_transient('zen_site_uptime');
+    delete_transient(zen_uptime_cache_key());
 }
 $zen_cache_policy_complete = true;
 printf("NATIVE_CACHE_POLICY_COMPLETE %d checks, %d failures\n", $zen_cache_policy_checks, $zen_cache_policy_failures);

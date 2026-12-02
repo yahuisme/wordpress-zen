@@ -169,6 +169,8 @@ python tests/ui-detail-regression.py /path/to/fixture
 
 `reading-layout-regression.py` 核对首页工具延迟加载、浅深色 diff 对比度、PDF 文件块和目录缩进；需启用首页背景，脚本会恢复测试前的站名并删除样本文章。`native-comment-layout-regression.py` 创建并清理三级原生评论，核对超长昵称和预格式长代码在320–1440px浅深模式下不撑宽页面、代码可在局部横向滚动；另逐层触发回复／取消，确认完整作者名及取消入口仍在视口内且可点击。
 
+`python tests/audit-ui-edges.py /path/to/fixture` 检查八层评论、评论直达链接、320px 原生音频、封面背景、减弱动效下弹层回焦和搜索原文回填。需准备 `fixture.json` 的真实 `media` 附件 ID、`runtime/tone.wav` 和权限为 0600 的隔离管理员 Cookie。脚本创建并清理样本，不要与其他测试共用正在运行的数据库。
+
 `ui-detail-regression.py` 定向检查首屏配色、正文强调、留言间距与同意说明、分类／标签日期栏、年度折叠及新增年份焦点、原生兼容复制、MediaSource 真实时长变化和后台窄屏提示。可追加 `first-paint`、`emphasis`、`guestbook`、`taxonomy`、`archive-years`、`clipboard`、`audio-duration` 或 `admin`；禁脚本归档需单独运行 `archive-noscript`（新浏览器，避免单进程多上下文限制）。需要 `surfaces.article`（含 strong/em、代码和一个原生 audio）、`surfaces.notes`、默认 800px／standard 设置及管理员 Cookie；不伪造浏览器媒体属性或复制结果。
 
 以上测试文件不进入主题发布 ZIP。

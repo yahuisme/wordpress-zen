@@ -14,7 +14,7 @@ def wp(*args):
     result = subprocess.run(cli + list(args), capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     return result.stdout.strip()
-assert json.loads(wp('eval', 'echo wp_json_encode([wp_get_environment_type(),home_url(),FQDB]);')) == ['local', origin, str(root / 'db/zen.sqlite')]
+assert json.loads(wp('eval', 'echo wp_json_encode([wp_get_environment_type(),home_url(),realpath(FQDB)]);')) == ['local', origin, str((root / 'db/zen.sqlite').resolve(strict=True))]
 source = Path(__file__).resolve().parents[1] / 'theme/zen/assets/css/style.css'
 assert source.read_bytes() == (root / 'runtime/wp-content/themes/zen/assets/css/style.css').read_bytes()
 rows, errors = [], []

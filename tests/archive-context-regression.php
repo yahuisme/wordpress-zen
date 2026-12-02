@@ -8,6 +8,7 @@ function __($value,$domain=''){return $value;}
 function post_password_required(){return false;}
 function get_locale(){return $GLOBALS['locale'];}
 function home_url(){return 'https://example.test';}
+function is_multisite(){return false;}
 function pll_current_language(){return $GLOBALS['language'];}
 function get_transient($key){return $GLOBALS['cache'][$key]??false;}
 function set_transient($key,$value,$ttl){$GLOBALS['cache'][$key]=$value;}
@@ -35,6 +36,7 @@ $date_style='classic';$legacy=render_archive();
 check($legacy===$zh && str_contains($legacy,'datetime="2026-10-19">10月 19日</time>') && $queries===2,'retired date setting leaves the warm archive and ISO date unchanged');
 $locale='zh_TW';$translated=render_archive();check(str_contains($translated,'zh zh_TW title'),'locale-specific filtered titles have independent cache');
 $warm_key=zen_archive_cache_key();
+check($warm_key==='zen_archives_v6_'.md5($locale.':'.$language.'::'.home_url()),'single-site keeps the existing archive key and does not inspect the post table');
 $type_reads=0;
 foreach(['post_tag','category'] as $taxonomy){foreach($hooks['deleted_term_relationships'] as $fn)$fn(7,[1],$taxonomy);}
 check($type_reads===0 && zen_archive_cache_key()===$warm_key && is_array(get_transient($warm_key)), 'tag removal and category removal under non-category permalinks skip post lookups and keep the archive warm');
@@ -49,5 +51,5 @@ $query_hook=static function(){
 $stale=render_archive();
 check(str_contains($stale,'zh zh_TW title') && is_array(get_transient($old_key)), 'late old snapshot reached the storage boundary');
 check(!str_contains(render_archive(),'zh zh_TW title'), 'late old snapshot is no longer reachable after invalidation');
-foreach(['timezone_string','gmt_offset'] as $key){$cache['zen_site_uptime']=['days'=>1];foreach($hooks['update_option_'.$key]??[] as $fn)$fn();check(!isset($cache['zen_site_uptime']),$key.' invalidates uptime');}
+foreach(['timezone_string','gmt_offset'] as $key){$cache[zen_uptime_cache_key()]=['days'=>1];foreach($hooks['update_option_'.$key]??[] as $fn)$fn();check(!isset($cache[zen_uptime_cache_key()]),$key.' invalidates uptime');}
 exit(empty($GLOBALS['failures'])?0:1);

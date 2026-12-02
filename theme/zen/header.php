@@ -101,7 +101,7 @@
                        class="zen-search-input"
                        placeholder="输入关键词"
                        autocomplete="off"
-                       value="<?php echo esc_attr(get_search_query(false)); ?>">
+                       value="<?php echo htmlspecialchars(get_search_query(false), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
                 <button type="submit" class="zen-search-submit">
                     <span>搜索</span>
                     <i class="ph ph-arrow-right" aria-hidden="true"></i>

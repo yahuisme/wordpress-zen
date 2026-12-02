@@ -156,6 +156,7 @@ try:
                     record(owner + ' keyboard close restores visible focus',
                            trigger.evaluate('e=>getComputedStyle(e).outlineStyle!=="none"'))
                     if owner in ('search', 'drawer'):
+                        page.emulate_media(reduced_motion='no-preference')
                         trigger.tap()
                         page.wait_for_function('s=>document.querySelector(s).getAttribute("aria-expanded")==="true"', arg=trigger_selector)
                         close.tap()
@@ -164,6 +165,7 @@ try:
                         page.wait_for_function('s=>document.querySelector(s)===document.activeElement', arg=trigger_selector)
                         record(owner + ' Tab during a pointer close retains the keyboard cue',
                                trigger.evaluate('e=>getComputedStyle(e).outlineStyle!=="none"'))
+                        page.emulate_media(reduced_motion='reduce')
                 page.goto(origin + '/', wait_until='domcontentloaded')
                 close = page.locator('#search-close')
                 for selector, pseudo in (('.zen-latest-card .zen-post-title-link', '::after'),
@@ -242,6 +244,7 @@ try:
                 page.locator('pre').scroll_into_view_if_needed()
                 record('plain code and copy survive unavailable library', page.locator('pre code').inner_text() == 'const quiet = 42;' and page.locator('.zen-code-copy').is_visible())
             elif case == 'toc-race':
+                page.emulate_media(reduced_motion='no-preference')
                 page.locator('#header-toc-btn').click()
                 page.wait_for_timeout(350)
                 page.evaluate('''()=>{window.__chapterChoices=[];document.querySelector('#drawer-toc-nav').addEventListener('click',e=>{

@@ -730,9 +730,6 @@ select:focus-visible {
     line-height: 1.7;
 }
 .zen-comment-input::placeholder { color: var(--zen-muted); }
-.comment-respond {
-    scroll-margin-top: 6rem;
-}
 .comment-reply-title {
     display: flex;
     align-items: center;
@@ -1184,8 +1181,10 @@ select:focus-visible {
     background: transparent;
     box-shadow: none;
 }
-.wp-block-audio audio {
+.entry-content .wp-block-audio audio {
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
 }
 .zen-audio-player {
     display: grid;
@@ -1486,14 +1485,25 @@ select:focus-visible {
         padding: 1rem 0;
     }
     .comment-list .children {
-        margin-left: 1rem;
-        padding-left: 0.85rem;
+        margin-left: 0;
+        padding-left: 0;
+        border-left: 0;
+    }
+    .comment-list > li > .children {
+        margin-inline-start: 0.75rem;
+        padding-inline-start: 0.5rem;
+        border-inline-start: 1px solid var(--zen-border);
     }
     .zen-comment-header {
         gap: 0.55rem;
+        flex-wrap: wrap;
     }
     .zen-comment-meta {
         gap: 0.4rem;
+        max-width: 100%;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        white-space: normal;
     }
     .zen-comment-meta .comment-reply-link {
         min-height: 1.55rem;
@@ -2981,6 +2991,7 @@ select:focus-visible {
     .zen-lightbox-close,
     .zen-lightbox-panel,
     .zen-search-modal,
+    #toc-overlay,
     .zen-toc-drawer {
         transition: none !important;
     }
