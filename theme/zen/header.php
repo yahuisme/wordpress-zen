@@ -58,6 +58,13 @@
                         aria-controls="search-modal">
                     <i class="ph ph-magnifying-glass text-xl" aria-hidden="true"></i>
                 </button>
+                <?php if (zen_should_show_home_pond()) : ?>
+                <button id="zen-home-pond-toggle" type="button" class="zen-header-tool zen-icon-btn" hidden
+                        aria-controls="zen-home-pond" aria-pressed="true"
+                        aria-label="<?php esc_attr_e('锦鲤动画', 'zen'); ?>" title="<?php esc_attr_e('切换锦鲤动画', 'zen'); ?>">
+                    <i class="ph ph-pause text-xl" aria-hidden="true"></i>
+                </button>
+                <?php endif; ?>
                 <button id="theme-toggle" type="button" hidden
                         class="zen-theme-toggle zen-header-tool zen-icon-btn"
                         aria-label="切换主题"

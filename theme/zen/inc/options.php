@@ -33,6 +33,9 @@ function zen_option_schema() {
         'zen_footer_text'           => array('', 'zen_sanitize_footer_text', '自定义页脚'),
         'zen_copyright_license'     => array('none', 'zen_sanitize_copyright_license', '版权协议'),
         'zen_site_start_date'       => array('', 'zen_sanitize_site_start_date', '博客起始日期'),
+        'zen_show_home_pond'        => array(1, 'zen_sanitize_checkbox', '显示背景'),
+        'zen_pond_density'          => array('auto', 'zen_sanitize_pond_density', '锦鲤数量'),
+        'zen_pond_feed'             => array(1, 'zen_sanitize_checkbox', '允许投喂'),
     );
 }
 
@@ -272,6 +275,14 @@ function zen_sanitize_list_style($value) {
 
 function zen_sanitize_theme_mode($value) {
     return zen_sanitize_choice($value, 'zen_theme_mode_default', array('auto', 'light', 'dark'));
+}
+
+function zen_pond_density_choices() {
+    return array('auto' => __('按窗口大小', 'zen'), 'few' => __('少', 'zen'), 'many' => __('多', 'zen'));
+}
+
+function zen_sanitize_pond_density($value) {
+    return zen_sanitize_choice($value, 'zen_pond_density', array_keys(zen_pond_density_choices()));
 }
 
 function zen_sanitize_choice($value, $key, $choices) {
@@ -541,6 +552,20 @@ function zen_options_page_html() {
                     </table>
                 </div>
             </details>
+            <details class="zen-options-group" id="zen-pond" open>
+                <summary><?php esc_html_e('首页背景', 'zen'); ?></summary>
+                <div class="zen-group-content"><table class="form-table" role="presentation">
+                    <?php zen_checkbox_field('zen_show_home_pond', $labels['zen_show_home_pond'], __('在首页显示锦鲤背景', 'zen'), $errors); ?>
+                    <tr><th scope="row"><label for="zen_pond_density"><?php echo esc_html($labels['zen_pond_density']); ?></label></th>
+                        <td><select name="zen_pond_density" id="zen_pond_density"<?php zen_option_description('zen_pond_density', $errors); ?>>
+                            <?php foreach (zen_pond_density_choices() as $value => $label) : ?>
+                                <option value="<?php echo esc_attr($value); ?>" <?php selected(zen_get_option('zen_pond_density'), $value); ?>><?php echo esc_html($label); ?></option>
+                            <?php endforeach; ?>
+                        </select><?php zen_option_error('zen_pond_density', $errors); ?></td></tr>
+                    <?php zen_checkbox_field('zen_pond_feed', $labels['zen_pond_feed'], __('允许访客点击空白水面撒鱼食', 'zen'), $errors); ?>
+                </table></div>
+            </details>
+
             <details class="zen-options-group" id="zen-list" open>
                 <summary><?php esc_html_e('首页与文章列表', 'zen'); ?></summary>
                 <div class="zen-group-content"><table class="form-table" role="presentation">

@@ -51,7 +51,7 @@ assert 'assets/css/admin.css' in expected_files, 'Design asset missing from expe
 assert 'assets/css/reading.css' in expected_files
 assert 'assets/css/layout.css' in expected_files
 assert 'assets/js/admin.js' in expected_files
-for notice in ('licenses/Highlight-BSD-3-Clause.txt', 'licenses/Tailwind-MIT.txt'):
+for notice in ('licenses/Ascii-Pond-MIT.txt', 'licenses/Highlight-BSD-3-Clause.txt', 'licenses/Tailwind-MIT.txt'):
     assert notice in expected_files, 'Third-party license missing: ' + notice
 assert not any('google-sans-code' in f for f in expected_files), 'Retired alternate text font must not ship'
 assert not any('charter' in f.lower() for f in expected_files), 'Retired font assets must not ship'
@@ -60,6 +60,8 @@ highlight_license = (ROOT / 'licenses/Highlight-BSD-3-Clause.txt').read_text()
 assert all(text in highlight_license for text in ('Ivan Sagalaev', 'Redistribution and use', 'Neither the name', 'THIS SOFTWARE IS PROVIDED'))
 tailwind_license = (ROOT / 'licenses/Tailwind-MIT.txt').read_text()
 assert all(text in tailwind_license for text in ('Tailwind Labs, Inc.', 'Permission is hereby granted', 'THE SOFTWARE IS PROVIDED'))
+pond_license = (ROOT / 'licenses/Ascii-Pond-MIT.txt').read_text()
+assert all(text in pond_license for text in ('Copyright (c) 2026 stqfdyr', 'Permission is hereby granted', 'THE SOFTWARE IS PROVIDED'))
 
 with tempfile.TemporaryDirectory(prefix='zen-package-') as temp:
     temp = Path(temp)

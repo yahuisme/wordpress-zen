@@ -254,6 +254,37 @@ test('single settings form groups all old and new fields', function () {
     expect(str_contains($html, '恢复默认设置') && str_contains($html, 'zen_reset_options'), 'reset settings action missing');
     expect(!str_contains($html, '<style>'), 'admin style must be enqueued separately');
 });
+test('homepage pond settings expose three density choices and two native checkboxes', function () {
+    zen_register_options();
+    $doc = new DOMDocument();
+    @$doc->loadHTML('<?xml encoding="UTF-8">' . render());
+    $xpath = new DOMXPath($doc);
+    expect(trim($xpath->evaluate('string(//*[@id="zen-pond"]/summary)')) === '首页背景', 'background group title must be 首页背景');
+    expect($xpath->query('//*[@id="zen-pond-density-help"]')->length === 0, 'fixed-count help must not be rendered');
+    $choices = $xpath->query('//*[@id="zen-pond"]//select[@name="zen_pond_density"]/option');
+    $actual = array();
+    /** @var DOMElement $choice */
+    foreach ($choices as $choice) $actual[$choice->getAttribute('value')] = trim($choice->textContent);
+    expect($actual === array('auto' => '按窗口大小', 'few' => '少', 'many' => '多'), 'homepage pond is missing its three density choices');
+    expect($xpath->evaluate('string(//*[@id="zen_pond_density"]/option[@selected]/@value)') === 'auto', 'pond must default to window size');
+    expect($xpath->query('//*[@id="zen_show_home_pond" and @type="checkbox" and @checked]')->length === 1, 'the homepage background display switch must default to checked');
+    expect($xpath->query('//*[@id="zen-pond"]//input[@name="zen_show_home_pond" and @type="hidden" and @value="0"]')->length === 1, 'switching off the background must submit zero');
+    expect($xpath->query('//*[@id="zen_pond_feed" and @type="checkbox" and @checked]')->length === 1, 'feeding must default to checked');
+    expect($xpath->query('//*[@id="zen-pond"]//input[@name="zen_pond_feed" and @type="hidden" and @value="0"]')->length === 1, 'unchecked feeding must submit zero');
+
+    $sanitize = $GLOBALS['settings']['zen_pond_density']['sanitize_callback'];
+    foreach (array_keys($actual) as $value) expect($sanitize($value) === $value, 'valid pond density was rejected');
+    $before = count($GLOBALS['errors']);
+    try {
+        $GLOBALS['options']['zen_pond_density'] = 'few';
+        expect($sanitize(array('many')) === 'few', 'invalid density must preserve the saved setting');
+        unset($GLOBALS['options']['zen_pond_density']);
+        expect($sanitize('invalid') === false, 'a rejected value must leave an absent row absent');
+        expect(array_column(array_slice($GLOBALS['errors'], $before), 'code') === array('zen_pond_density_invalid', 'zen_pond_density_invalid'), 'invalid densities need field errors');
+    } finally {
+        unset($GLOBALS['options']['zen_pond_density']);
+    }
+});
 test('copyright choices keep their original order, labels and saved values', function () {
     $expected = array('none' => '不显示', 'all-rights-reserved' => '保留所有权利', 'cc-by-4.0' => 'CC BY 4.0', 'cc-by-sa-4.0' => 'CC BY-SA 4.0', 'cc-by-nc-sa-4.0' => 'CC BY-NC-SA 4.0');
     $GLOBALS['options']['zen_copyright_license'] = 'cc-by-sa-4.0';

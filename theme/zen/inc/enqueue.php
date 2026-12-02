@@ -57,6 +57,28 @@ function zen_scripts() {
 }
 add_action('wp_enqueue_scripts', 'zen_scripts');
 
+function zen_should_show_home_pond() {
+    return is_front_page() && !is_paged() && (int) get_query_var('page') < 2 && zen_get_option('zen_show_home_pond');
+}
+
+function zen_enqueue_home_pond() {
+    if (!zen_should_show_home_pond()) return;
+
+    $entry = '/js/home-pond.js';
+    wp_enqueue_script_module('zen-home-pond', get_template_directory_uri() . $entry, array(), filemtime(get_template_directory() . $entry));
+}
+add_action('wp_enqueue_scripts', 'zen_enqueue_home_pond');
+
+function zen_print_home_pond() {
+    if (!zen_should_show_home_pond()) return;
+
+    printf('<canvas id="zen-home-pond" hidden aria-hidden="true" data-density="%s" data-feed="%s"></canvas>' . "\n",
+        esc_attr(zen_get_option('zen_pond_density')),
+        zen_get_option('zen_pond_feed') ? '1' : '0'
+    );
+}
+add_action('wp_body_open', 'zen_print_home_pond');
+
 function zen_enqueue_directory_styles($template) {
     // Match the resolved template so slug-based pages work without a saved template option.
     if (in_array(basename($template), array('archive.php', 'search.php', '404.php', 'page-archives.php', 'page-tags.php', 'page-links.php', 'page-notes.php'), true)) {

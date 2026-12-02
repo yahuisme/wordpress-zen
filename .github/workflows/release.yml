@@ -58,6 +58,8 @@ jobs:
                   'zen/assets/css/admin.css', 'zen/assets/css/reading.css', 'zen/assets/css/layout.css', 'zen/assets/js/admin.js',
                   'zen/assets/css/directories.css',
                   'zen/assets/fonts/Phosphor.woff2', 'zen/assets/js/highlight.min.js',
+                  'zen/assets/js/ascii-pond/koi.js', 'zen/assets/js/ascii-pond/pond.js', 'zen/assets/js/ascii-pond/util.js',
+                  'zen/js/home-pond.js', 'zen/licenses/Ascii-Pond-MIT.txt',
                   'zen/licenses/Phosphor-MIT.txt',
                   'zen/licenses/Highlight-BSD-3-Clause.txt', 'zen/licenses/Tailwind-MIT.txt',
                   'zen/comments.php', 'zen/comments-notes.php', 'zen/footer.php', 'zen/functions.php',

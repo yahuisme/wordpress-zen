@@ -63,6 +63,7 @@ function wp_strip_all_tags($text, $remove_breaks = false) {
 function wp_trim_words($text, $length, $more) { return $text; }
 function get_search_query($escaped = true) { return $GLOBALS['query'] ?? '清晰'; }
 require ABSPATH . 'inc/template-tags.php';
+require ABSPATH . 'inc/enqueue.php';
 
 test('compact list omits excerpt at the WordPress boundary', function () {
     $GLOBALS['options']['zen_list_style'] = 'compact';

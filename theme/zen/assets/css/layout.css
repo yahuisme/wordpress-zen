@@ -11,6 +11,27 @@
 }
 
 body { font-family: var(--zen-font-body); }
+/* Keep the canvas above the page colour but below reading and controls. */
+body.zen-pond-active { isolation: isolate; }
+#zen-home-pond {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: .72;
+}
+/* On wide screens keep the strongest detail in the gutters, not in the list. */
+@media (min-width: 1200px) {
+    #zen-home-pond {
+        mask-image: linear-gradient(to right, #000 calc(50% - 540px), #0005 calc(50% - 440px), #0005 calc(50% + 440px), #000 calc(50% + 540px));
+    }
+}
+#zen-home-pond[hidden], #zen-home-pond-toggle[hidden] { display: none; }
+@media (forced-colors: active) {
+    #zen-home-pond, #zen-home-pond-toggle { display: none; }
+}
 /* Reserve the copy button's space before the optional script wraps the code. */
 .entry-content pre:has(code), pre.wp-block-code:has(code) { padding-block-start: 3rem; }
 /* Core owns these players; only their text follows the shared theme font. */

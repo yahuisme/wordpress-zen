@@ -110,6 +110,8 @@ ZEN_TEST_ISOLATED=1 php tests/native-single-regression.php /path/to/isolated/wp-
 
 ## 浏览器
 
+`. /opt/test-tools/env.sh` 后运行 `python tests/home-pond-regression.py /path/to/fixture [截图目录]`，验证首页背景、锦鲤数量、投喂、外观、减弱动态效果及访客键盘开关。使用端口 `18765` 的一次性本地 WordPress：主题在 `wp/`，数据库在 `db/zen.sqlite`，目录有 `.zen-isolated-fixture` 和权限为 0600 的管理员 `cookies.json`。从文章索引首页及未保存锦鲤选项开始，准备可翻页的文章和别名 `front`、`posts` 的公开页面；静态首页正文需含「静态首页」和一张能打开 Zen 灯箱的无链接图片。该测试会实际保存设置，只能用于可丢弃的数据库；浏览器和 PHP 服务须在同一内存受限 cgroup 中。
+
 `python tests/editorial-regression.py /path/to/fixture` 检查标准列表、首屏最新文章卡片的日期与分类链接、分页去重及四种宽度的日期栏与摘要对齐。可追加 `--settings`，用隔离管理员 Cookie 保存并复原最新卡片开关，检查首页、搜索、文章和归档的日期格式。需要有站点简介、年度归档、至少两页文章，且最新文章已分配分类的隔离样站。
 
 ```sh
