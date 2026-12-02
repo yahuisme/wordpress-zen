@@ -29,8 +29,15 @@ body.zen-pond-active { isolation: isolate; }
     }
 }
 #zen-home-pond[hidden], #zen-home-pond-toggle[hidden] { display: none; }
+@media (scripting: enabled) {
+    /* Keep the site title and native search in place while enhancements load. */
+    #theme-toggle[hidden], #zen-home-pond-toggle[hidden] {
+        display: inline-flex;
+        visibility: hidden;
+    }
+}
 @media (forced-colors: active) {
-    #zen-home-pond, #zen-home-pond-toggle { display: none; }
+    #zen-home-pond, #zen-home-pond-toggle, #zen-home-pond-toggle[hidden] { display: none; }
 }
 /* Reserve the copy button's space before the optional script wraps the code. */
 .entry-content pre:has(code), pre.wp-block-code:has(code) { padding-block-start: 3rem; }
@@ -449,6 +456,10 @@ body .font-serif {
     text-align: right;
 }
 
+.zen-toc-drawer {
+    height: 100vh;
+    height: 100dvh;
+}
 #drawer-toc.translate-x-full {
     box-shadow: none;
 }
@@ -467,6 +478,7 @@ body .font-serif {
     top: 128px;
     left: calc(50% + var(--zen-reading-width) / 2 + 32px);
     width: 224px;
+    max-height: calc(100vh - 160px);
     max-height: calc(100dvh - 160px);
     overflow-y: auto;
 }

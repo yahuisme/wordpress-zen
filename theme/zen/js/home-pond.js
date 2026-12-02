@@ -60,6 +60,11 @@ if (canvas && toggle && 'ResizeObserver' in window && 'IntersectionObserver' in 
         icon?.classList.toggle('ph-play', !enabled);
         refresh();
     });
-    forcedColors.addEventListener('change', refresh);
-    refresh();
+    const start = () => {
+        forcedColors.addEventListener('change', refresh);
+        refresh();
+    };
+    // Do not compete with the homepage's first load for a decorative effect.
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
 }

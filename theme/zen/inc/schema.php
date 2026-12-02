@@ -36,8 +36,13 @@ function zen_visible_block_markup($block, $supports_visibility, $ancestors = arr
         if (!is_int($ref) || isset($ancestors[$ref]) || !($pattern = zen_get_published_block_pattern($ref))) return '';
         $ancestors[$ref] = true;
         $saved = $block['attrs']['content'] ?? null;
-        $type = WP_Block_Type_Registry::get_instance()->get_registered('core/block');
-        if (!isset($type->provides_context['pattern/overrides'])) {
+        if ($saved !== null || $overrides || isset($block['attrs']['overrides'])) {
+            $type = WP_Block_Type_Registry::get_instance()->get_registered('core/block');
+            $native_context = isset($type->provides_context['pattern/overrides']);
+        } else {
+            $native_context = true;
+        }
+        if (!$native_context) {
             // Older Core uses a render context filter and normalizes the legacy `values` map.
             if (is_array($saved)) {
                 foreach ($saved as &$item) {
@@ -51,8 +56,16 @@ function zen_visible_block_markup($block, $supports_visibility, $ancestors = arr
         return zen_description_block_markup($pattern->post_content, $supports_visibility, $ancestors, is_array($saved) ? $saved : array());
     }
 
+    $list_text = null;
     if ($overrides) {
-        $text_attribute = array('core/paragraph' => 'content', 'core/heading' => 'content', 'core/button' => 'text')[$block['blockName']] ?? null;
+        $name_of_block = $block['blockName'];
+        $text_attribute = match ($name_of_block) {
+            'core/paragraph', 'core/heading' => 'content',
+            'core/button' => 'text',
+            'core/list-item' => function_exists('get_block_bindings_supported_attributes')
+                && in_array('content', get_block_bindings_supported_attributes($name_of_block), true) ? 'content' : null,
+            default => null,
+        };
         $metadata = $block['attrs']['metadata'] ?? array();
         $name = $metadata['name'] ?? null;
         if ($text_attribute && is_string($name) && $name !== '' && $name !== '0') {
@@ -62,16 +75,27 @@ function zen_visible_block_markup($block, $supports_visibility, $ancestors = arr
             }
             if ($source === 'core/pattern-overrides') {
                 $text = $overrides[$name][$text_attribute] ?? null;
-                if (is_string($text)) return '<p>' . wp_kses_post($text) . '</p>';
-                if ($text !== null) return '';
+                if (is_string($text)) {
+                    $text = wp_kses_post($text);
+                    if ('core/list-item' !== $name_of_block) return '<p>' . $text . '</p>';
+                    $list_text = $text;
+                } elseif ($text !== null && 'core/list-item' !== $name_of_block) {
+                    return '';
+                }
             }
         }
     }
 
-    $html = '';
+    // Core replaces the item's text before the first child block, not the nested list.
+    if ($list_text !== null && !$block['innerBlocks']) return '<li>' . $list_text . '</li>';
+    $html = $list_text === null ? '' : '<li>' . $list_text;
     $index = 0;
     foreach ($block['innerContent'] as $part) {
-        $html .= is_string($part) ? $part : zen_visible_block_markup($block['innerBlocks'][$index++], $supports_visibility, $ancestors, $overrides);
+        if (is_string($part)) {
+            if ($list_text === null || $index > 0) $html .= $part;
+        } else {
+            $html .= zen_visible_block_markup($block['innerBlocks'][$index++], $supports_visibility, $ancestors, $overrides);
+        }
     }
     return $html;
 }
@@ -118,8 +142,10 @@ function zen_meta_description() {
         return zen_clean_description(get_the_archive_title());
     }
     if (is_search()) {
+        $query = get_search_query(false);
+        if ('' === trim($query)) return '';
         // The query is plain text, not post markup. The output hook escapes it as an attribute.
-        return zen_limit_description('关于“' . get_search_query(false) . '”的搜索结果 - ' . zen_description_text(get_bloginfo('name')));
+        return zen_limit_description('关于“' . $query . '”的搜索结果 - ' . zen_description_text(get_bloginfo('name')));
     }
 
     if (!is_home() && !is_front_page()) {
@@ -151,6 +177,14 @@ function zen_output_meta_description() {
     }
 }
 add_action('wp_head', 'zen_output_meta_description');
+
+// The empty search landing page has a form, not a list of results.
+add_filter('document_title_parts', static function ($parts) {
+    if (is_search() && '' === trim(get_search_query(false))) {
+        $parts['title'] = esc_html__('搜索', 'zen');
+    }
+    return $parts;
+});
 
 /** Article JSON-LD. */
 function zen_json_ld() {

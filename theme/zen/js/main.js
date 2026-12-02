@@ -15,7 +15,7 @@ const zenInit = () => {
     let themeMode = themeDefaultMode;
     const zenSearchShortcut = Number(window.zenSettings?.search_shortcut) === 1;
     const reduceMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    const reduceMotion = reduceMotionQuery ? reduceMotionQuery.matches : false;
+    const scrollBehavior = () => reduceMotionQuery?.matches ? 'auto' : 'smooth';
 
     // A pointer activation need not move native focus before our programmatic handoff.
     // Keep focus for navigation and assistive tech, but don't inherit a keyboard cue.
@@ -95,7 +95,7 @@ const zenInit = () => {
                 pointerArrow = pointerActivated(event) ? button : null;
                 track.scrollBy({
                     left: direction * (index ? 1 : -1) * Math.max(64, track.clientWidth - 96),
-                    behavior: reduceMotion ? 'auto' : 'smooth',
+                    behavior: scrollBehavior(),
                 });
             });
         });
@@ -958,7 +958,7 @@ const zenInit = () => {
     if (backToTopBtn) {
         backToTopBtn.addEventListener('click', (event) => {
             if (!pointerActivated(event)) focusContentTarget(document.getElementById('main-content'));
-            window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+            window.scrollTo({ top: 0, behavior: scrollBehavior() });
         });
     }
 

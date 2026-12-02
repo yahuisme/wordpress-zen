@@ -23,6 +23,7 @@ function has_post_thumbnail() { return $GLOBALS['has_thumbnail']; }
 function the_post_thumbnail($size, $attributes) { $GLOBALS['thumbnail_calls'][] = array($size, $attributes); }
 function the_content() { echo '<p>Article</p>'; }
 function zen_content_page_links() {}
+function post_password_required() { return false; }
 function esc_attr__($value, $domain = '') { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
 function get_the_author() { return ''; }
 function comments_open() { return false; }
@@ -113,7 +114,7 @@ if ($section === 'all' || $section === 'audio') {
             check(($style['overflow'] ?? '') === 'visible', 'audio hit zone clips the visual track');
             $track = component_style($classes, '::before');
             check(($track['height'] ?? '') === '0.36rem', 'thin visual track height changed');
-            check(($track['background'] ?? '') === 'var(--zen-border)', 'theme-aware visual track missing');
+            check(($track['background'] ?? '') === 'var(--zen-input-border)', 'theme-aware visual track must use the higher contrast control border');
         }
     });
 }

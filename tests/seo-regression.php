@@ -10,7 +10,13 @@ $GLOBALS['seo_failures'] = 0;
 function add_action($hook, $callback, $priority = 10) {
     $GLOBALS['seo_hooks'][$hook][$priority][] = $callback;
 }
+function add_filter($hook, $callback) {
+    $GLOBALS['seo_registered_filters'][$hook][] = $callback;
+}
 function apply_filters($hook, $value, ...$args) {
+    foreach ($GLOBALS['seo_registered_filters'][$hook] ?? array() as $callback) {
+        $value = $callback($value, ...$args);
+    }
     foreach ($GLOBALS['seo_filters'][$hook] ?? array() as $callback) {
         $value = $callback($value, ...$args);
     }
@@ -87,6 +93,7 @@ function wp_html_excerpt($text, $length, $more = null) {
     return $excerpt . ($excerpt !== $text ? $more : '');
 }
 function esc_attr($text) { return htmlspecialchars($text, ENT_QUOTES, 'UTF-8', false); }
+function esc_html__($text, $domain = '') { return esc_attr($text); }
 function wp_json_encode($value, $flags = 0) { return json_encode($value, $flags); }
 function seo_output() {
     ob_start();
@@ -223,6 +230,15 @@ seo_context('home', array('name' => '', 'description' => ''));
 seo_check(null === seo_meta(seo_output()), 'empty site metadata emits no empty meta');
 seo_context('search');
 seo_check('关于“a "quote"”的搜索结果 - Quiet Site' === seo_meta(seo_output()), 'search description safely escapes the query');
+$title_parts = array('title' => 'Core result title', 'site' => 'Quiet Site');
+seo_check(apply_filters('document_title_parts', $title_parts) === $title_parts, 'a nonblank search keeps the native result title');
+foreach (array('', '  ') as $query) {
+    seo_context('search', array('search_query' => $query));
+    seo_check(null === seo_meta(seo_output()), 'blank search form does not claim to have results');
+    seo_check(apply_filters('document_title_parts', $title_parts) === array('title' => '搜索', 'site' => 'Quiet Site'), 'blank search form has a meaningful title and keeps the site name');
+}
+seo_context('search', array('search_query' => '0'));
+seo_check('关于“0”的搜索结果 - Quiet Site' === seo_meta(seo_output()) && apply_filters('document_title_parts', $title_parts) === $title_parts, 'literal zero remains a search term');
 seo_context('search', array('search_query' => 'HTML <figure> &copy; [sample]example[/sample]', 'name' => 'A &amp; B'));
 $output = seo_output();
 seo_check('关于“HTML <figure> &copy; [sample]example[/sample]”的搜索结果 - A & B' === seo_meta($output), 'search description preserves literal query text and decodes site-name markup');

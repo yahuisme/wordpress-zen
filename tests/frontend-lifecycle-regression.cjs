@@ -21,6 +21,23 @@ async function page(t, markup, prepare = () => {}) {
     return window;
 }
 
+test('back to top follows reduced-motion changes without reloading', async t => {
+    const motion = { matches: false };
+    const scrolls = [];
+    const window = await page(t, '<main id="main-content"></main><button id="back-to-top">Top</button>', w => {
+        w.matchMedia = query => query === '(prefers-reduced-motion: reduce)' ? motion : { matches: false, addEventListener() {} };
+        w.scrollTo = options => scrolls.push(options.behavior);
+        Object.defineProperty(w, 'scrollY', { value: 400 });
+    });
+    const button = window.document.getElementById('back-to-top');
+    button.click();
+    motion.matches = true;
+    button.click();
+    motion.matches = false;
+    button.click();
+    assert.deepEqual(scrolls, ['smooth', 'auto', 'smooth']);
+});
+
 for (const listenerApi of ['addEventListener', 'addListener']) {
     test(`footer breakpoint ordering supports ${listenerApi} and preserves focus and later initialization`, async t => {
         let changed;

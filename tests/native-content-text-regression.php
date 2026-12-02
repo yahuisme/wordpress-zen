@@ -170,7 +170,13 @@ try {
         content_native_check(zen_meta_description() === 'Manual summary', 'manual description remains authoritative');
     }
     $code = '<!-- wp:code --><pre class="wp-block-code"><code>SECRET_NATIVE_CODE</code></pre><!-- /wp:code -->';
-    $id = content_native_post(array('post_password' => 'fixture-pass', 'post_content' => $code));
+    $id = content_native_post(array('post_password' => 'fixture-pass', 'post_content' => $code . '<!--nextpage--><p>Second page</p>'));
+    $upload = wp_upload_bits('zen-password-featured.png', null, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='));
+    if ($upload['error']) throw new RuntimeException($upload['error']);
+    $attachment = content_native_post(array('post_type' => 'attachment', 'post_status' => 'inherit', 'post_parent' => $id, 'post_mime_type' => 'image/png'));
+    update_attached_file($attachment, $upload['file']);
+    wp_update_attachment_metadata($attachment, array('width' => 1, 'height' => 1, 'file' => _wp_relative_upload_path($upload['file'])));
+    if (!set_post_thumbnail($id, $attachment)) throw new RuntimeException('Could not attach password-test thumbnail');
     content_native_query($id);
     unset($_COOKIE['wp-postpass_' . COOKIEHASH]);
     content_native_check(post_password_required() && !str_contains(get_the_content(), 'SECRET_NATIVE_CODE'), 'locked content is hidden by native password protection');
@@ -178,6 +184,7 @@ try {
     content_native_assets(false, 'locked article');
     $locked_html = content_native_single();
     content_native_check(!str_contains($locked_html, '浏览次数') && !str_contains($locked_html, '预计阅读'), 'locked post hides both reading metrics');
+    content_native_check(!str_contains($locked_html, 'zen-featured-image') && !str_contains($locked_html, '<nav class="zen-page-links"'), 'locked post does not expose its featured image or content pagination');
     require_once ABSPATH . WPINC . '/class-phpass.php';
     $hasher = new PasswordHash(8, true);
     $_COOKIE['wp-postpass_' . COOKIEHASH] = $hasher->HashPassword('fixture-pass');
@@ -191,6 +198,7 @@ try {
     content_native_assets(true, 'cookie-unlocked article');
     $unlocked_html = content_native_single();
     content_native_check(!str_contains($unlocked_html, '浏览次数') && str_contains($unlocked_html, '预计阅读'), 'unlock restores reading time but does not enable tracking');
+    content_native_check(str_contains($unlocked_html, 'zen-featured-image') && str_contains($unlocked_html, '<nav class="zen-page-links"'), 'unlock restores the featured image and native content pagination');
     unset($_COOKIE['wp-postpass_' . COOKIEHASH]);
     $pattern = content_native_post(array('post_type' => 'wp_block', 'post_content' => $code));
     $text_pattern = content_native_post(array('post_type' => 'wp_block', 'post_content' => '<!-- wp:paragraph --><p>Synced text</p><!-- /wp:paragraph -->'));
@@ -236,6 +244,29 @@ try {
         content_native_check($head->next_tag('META') && $head->get_attribute('content') === $expected && $schema['description'] === $expected,
             'native meta description and JSON-LD use effective saved text rather than pattern defaults');
     }
+    $long_body = str_repeat('字', 301);
+    foreach (array('long override' => array('Short', $long_body, 2), 'empty override' => array($long_body, '', 1)) as $label => [$default, $override, $minutes]) {
+        $pattern_id = content_native_post(array('post_type' => 'wp_block', 'post_content' => '<!-- wp:paragraph {"metadata":{"name":"Body","bindings":{"content":{"source":"core/pattern-overrides"}}}} --><p>' . $default . '</p><!-- /wp:paragraph -->'));
+        $body = '<!-- wp:block ' . wp_json_encode(array('ref' => $pattern_id, 'content' => array('Body' => array('content' => $override)))) . ' /-->';
+        $id = content_native_post(array('post_content' => wp_slash($body)));
+        content_native_check(trim(wp_strip_all_tags(do_blocks($body))) === $override, 'native rendered text: ' . $label);
+        content_native_check(zen_get_reading_time($id) === $minutes, 'reading time uses effective saved text: ' . $label);
+    }
+    $list_bindings = function_exists('get_block_bindings_supported_attributes') && in_array('content', get_block_bindings_supported_attributes('core/list-item'), true);
+    foreach (array(array('Short', str_repeat('字', 299), 2), array($long_body, '', 1)) as [$default, $override, $minutes]) {
+        $pattern_id = content_native_post(array('post_type' => 'wp_block', 'post_content' =>
+            '<!-- wp:list --><ul class="wp-block-list">'
+            . '<!-- wp:list-item {"metadata":{"name":"Item","bindings":{"content":{"source":"core/pattern-overrides"}}}} --><li>' . $default
+            . '<!-- wp:list --><ul class="wp-block-list"><!-- wp:list-item --><li>Nested</li><!-- /wp:list-item --></ul><!-- /wp:list -->'
+            . '</li><!-- /wp:list-item --></ul><!-- /wp:list -->'));
+        $body = '<!-- wp:block ' . wp_json_encode(array('ref' => $pattern_id, 'content' => array('Item' => array('content' => $override)))) . ' /-->';
+        $fixture_post = content_native_post(array('post_content' => wp_slash($body)));
+        content_native_query($fixture_post);
+        $expected_text = ($list_bindings ? $override : $default) . 'Nested';
+        content_native_check(trim(wp_strip_all_tags(do_blocks($body))) === $expected_text, 'Core preserves nested lists with or without list-item bindings');
+        content_native_check(zen_get_reading_time($fixture_post) === ($list_bindings ? $minutes : ($default === 'Short' ? 1 : 2)), 'reading time includes effective list-item text and its nested list');
+        content_native_check(zen_meta_description() === zen_limit_description(($list_bindings ? $override : $default) . ' Nested'), 'metadata keeps the same effective list-item text and nesting');
+    }
     wp_update_post(array('ID' => $text_pattern, 'post_content' => '<p>Synced text</p><!-- wp:block {"ref":' . $nested_pattern . '} /-->'));
     content_native_query(content_native_post(array('post_content' => '<!-- wp:block {"ref":' . $text_pattern . '} /--><!-- wp:block {"ref":' . $text_pattern . '} /-->')));
     content_native_check(zen_meta_description() === 'Synced text Synced text', 'a cyclic reference stops on its branch while intentional repeated patterns remain');
@@ -277,6 +308,7 @@ try {
     } finally { wp_delete_term($test_tag['term_id'], 'post_tag'); }
 } finally {
     foreach (array_reverse($ids) as $id) wp_delete_post($id, true);
+    if (!empty($upload['file']) && is_file($upload['file'])) wp_delete_file($upload['file']);
     foreach ($saved_options as $key => $value) {
         if (null === $value) delete_option($key);
         else update_option($key, $value);

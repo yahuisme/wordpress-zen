@@ -7,6 +7,7 @@ if (!is_file($core . '/wp-includes/formatting.php')) {
 }
 define('ABSPATH', rtrim($core, '/') . '/');
 function add_action(...$args) {}
+function add_filter(...$args) {}
 function apply_filters($hook, $value, ...$args) { return $value; }
 function has_filter($hook) { return false; }
 function get_post_field($field, $id) { return $GLOBALS['reading_content']; }
@@ -16,6 +17,7 @@ require ABSPATH . 'wp-includes/shortcodes.php';
 require ABSPATH . 'wp-includes/class-wp-block-parser.php';
 require ABSPATH . 'wp-includes/blocks.php';
 require dirname(__DIR__) . '/theme/zen/inc/options.php';
+require dirname(__DIR__) . '/theme/zen/inc/schema.php';
 $failures = 0;
 foreach (array(0, 300, 301, 600, 601) as $length) {
     $minutes = max(1, (int) ceil($length / 300));

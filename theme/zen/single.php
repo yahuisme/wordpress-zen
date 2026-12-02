@@ -5,11 +5,12 @@ if ($zen_show_toc) ob_start();
 get_header(null, array('zen_show_toc' => $zen_show_toc));
 ?>
 <?php if (have_posts()) : while (have_posts()) : the_post(); ?>
+<?php $zen_locked = post_password_required(); ?>
 
 <div class="zen-reading-shell">
     <header class="zen-article-header">
         <h1 class="zen-article-title"><?php echo esc_html(zen_post_title()); ?></h1>
-        <?php $zen_deck = has_excerpt() && !post_password_required() ? zen_display_excerpt(get_the_excerpt()) : ''; ?>
+        <?php $zen_deck = !$zen_locked && has_excerpt() ? zen_display_excerpt(get_the_excerpt()) : ''; ?>
         <?php if ($zen_deck !== '') : ?><p class="zen-article-deck"><?php echo $zen_deck; // Escaped by zen_display_excerpt(). ?></p><?php endif; ?>
         <div class="zen-post-meta">
             <?php zen_posted_on_link(); ?>
@@ -20,7 +21,7 @@ get_header(null, array('zen_show_toc' => $zen_show_toc));
             <?php if (zen_show_reading_count()) : ?>
             <span class="zen-meta-field">浏览次数 <span id="zen-reading-count" class="zen-reading-count" data-post-id="<?php echo esc_attr(get_the_ID()); ?>"><?php echo esc_html(number_format_i18n(zen_get_reading_count())); ?></span></span>
             <?php endif; ?>
-            <?php if (zen_get_option('zen_show_reading_time') && !post_password_required()) : ?>
+            <?php if (!$zen_locked && zen_get_option('zen_show_reading_time')) : ?>
             <span class="zen-meta-field">预计阅读 <?php echo esc_html(zen_get_reading_time()); ?> 分钟</span>
             <?php endif; ?>
         </div>
@@ -32,7 +33,7 @@ get_header(null, array('zen_show_toc' => $zen_show_toc));
         <nav id="toc-nav" class="custom-scrollbar" aria-label="桌面端目录导航"></nav>
     </aside>
     <div id="toc-overlay" class="fixed inset-0 bg-black/20 dark:bg-black/50 z-[60] hidden transition-opacity opacity-0" aria-hidden="true"></div>
-    <aside id="drawer-toc" class="zen-toc-drawer fixed top-0 right-0 w-80 h-screen max-w-full z-[70] transform translate-x-full transition-transform duration-300 flex flex-col" role="dialog" aria-modal="true" aria-labelledby="drawer-toc-title" inert>
+    <aside id="drawer-toc" class="zen-toc-drawer fixed top-0 right-0 w-80 max-w-full z-[70] transform translate-x-full transition-transform duration-300 flex flex-col" role="dialog" aria-modal="true" aria-labelledby="drawer-toc-title" inert>
         <div class="zen-toc-drawer-header flex items-center justify-between p-6">
             <h2 id="drawer-toc-title" class="font-bold">目录</h2>
             <button id="drawer-toc-close" type="button" class="zen-icon-btn" aria-label="关闭目录"><i class="ph ph-x text-xl" aria-hidden="true"></i></button>
@@ -43,7 +44,7 @@ get_header(null, array('zen_show_toc' => $zen_show_toc));
     </aside>
     <?php endif; ?>
 
-    <?php if (zen_get_option('zen_show_featured_image') && has_post_thumbnail()) : ?>
+    <?php if (!$zen_locked && zen_get_option('zen_show_featured_image') && has_post_thumbnail()) : ?>
     <div class="zen-featured-media">
         <?php
         $zen_reading_width = max(600, min(960, (int) zen_get_option('zen_reading_width')));

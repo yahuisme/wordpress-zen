@@ -155,6 +155,7 @@ python tests/experience-regression.py http://127.0.0.1:18765 /path/to/fixture.js
 ```sh
 python tests/native-content-regression.py /path/to/fixture
 python tests/native-layout-regression.py /path/to/fixture
+python tests/reading-layout-regression.py /path/to/fixture
 python tests/native-editor-regression.py /path/to/fixture
 python tests/typography-regression.py /path/to/fixture
 python tests/native-media-typography-regression.py /path/to/fixture
@@ -166,7 +167,7 @@ python tests/ui-detail-regression.py /path/to/fixture
 
 新增布局检查覆盖六级标题、显式字号、原生表格内外间距、宽幅／全宽嵌入、评论同意行、16px输入、44px分页和延迟主脚本下的目录首屏稳定性。编辑器检查通过原生 block editor iframe 比较六级标题与前台的字号和间距，并核实标题、正文及代码的实际仓耳字体。字体专项 `typography-regression.py` 需要 `fixture.json` 的 `origin`、`routes`（首页、分类、标签、作者、日期、搜索，每类至少两页）及可选 `surfaces`（普通页、文章、目录、书签、留言、密码页、空搜索和404），安装包含字库的完整 ZIP，并为 `links` 准备至少一个带真实图片的书签。它逐个文本节点与表单控件比较字体，核对分页与「全部篇目」的常态／悬停样式、真实字形来源及书签圆形黑白／悬停彩色。仅在源码、包、配置及数据库未变时可加 `--resume` 续跑 JSONL 未完成项。这些测试都需要带 `.zen-isolated-fixture` 标记的 loopback 环境，并验证浏览器与测试进程同属合计不超过4GiB、swap=0的共同父cgroup。
 
-`native-comment-layout-regression.py` 创建并清理三级原生评论，核对超长昵称和预格式长代码在320–1440px浅深模式下不撑宽页面、代码可在局部横向滚动；另逐层触发回复／取消，确认完整作者名及取消入口仍在视口内且可点击。
+`reading-layout-regression.py` 核对首页工具延迟加载、浅深色 diff 对比度、PDF 文件块和目录缩进；需启用首页背景，脚本会恢复测试前的站名并删除样本文章。`native-comment-layout-regression.py` 创建并清理三级原生评论，核对超长昵称和预格式长代码在320–1440px浅深模式下不撑宽页面、代码可在局部横向滚动；另逐层触发回复／取消，确认完整作者名及取消入口仍在视口内且可点击。
 
 `ui-detail-regression.py` 定向检查首屏配色、正文强调、留言间距与同意说明、分类／标签日期栏、年度折叠及新增年份焦点、原生兼容复制、MediaSource 真实时长变化和后台窄屏提示。可追加 `first-paint`、`emphasis`、`guestbook`、`taxonomy`、`archive-years`、`clipboard`、`audio-duration` 或 `admin`；禁脚本归档需单独运行 `archive-noscript`（新浏览器，避免单进程多上下文限制）。需要 `surfaces.article`（含 strong/em、代码和一个原生 audio）、`surfaces.notes`、默认 800px／standard 设置及管理员 Cookie；不伪造浏览器媒体属性或复制结果。
 

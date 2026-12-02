@@ -2,6 +2,7 @@
 if (!defined('ABSPATH')) exit;
 
 function zen_content_page_links() {
+    if (post_password_required()) return;
     wp_link_pages(array(
         'before' => '<nav class="zen-page-links" aria-label="' . esc_attr__('正文分页', 'zen') . '">',
         'after' => '</nav>',

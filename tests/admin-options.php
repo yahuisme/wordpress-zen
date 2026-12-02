@@ -121,12 +121,13 @@ test('registered new options sanitize values and reject invalid numbers without 
     $GLOBALS['options']['zen_reading_width'] = 760;
     $GLOBALS['options']['zen_site_start_date'] = '2020-01-01';
     $GLOBALS['options']['zen_excerpt_length'] = 180;
-    foreach (array('-600', '599', '961', '720.5', array(720), '', '800.', '0x320', '1e500') as $invalid) expect(zen_sanitize_reading_width($invalid) === 760, 'invalid reading width lost saved value');
+    foreach (array('-600', '599', '961', '720.5', array(720), '', '800.', '0x320', '1e500', '800.0000000000000000001', '799999999999999999999e-18', '8e-99999999999999999999') as $invalid) expect(zen_sanitize_reading_width($invalid) === 760, 'invalid reading width lost saved value');
+    expect(zen_sanitize_reading_width('.8e3') === 800 && zen_sanitize_reading_width('080000e-2') === 800, 'exact exponent forms are still accepted');
     expect(zen_sanitize_excerpt_length('0') === 180, 'invalid excerpt length must preserve prior value');
     expect(zen_sanitize_site_start_date('2024-02-30') === '2020-01-01', 'bad date lost saved value');
     expect(zen_sanitize_site_start_date(array()) === '2020-01-01', 'non-string date lost saved value');
     expect(zen_sanitize_site_start_date('') === '', 'explicit empty date cannot clear value');
-    expect(count($GLOBALS['errors']) === 12, 'invalid fields need native settings errors');
+    expect(count($GLOBALS['errors']) === 15, 'invalid fields need native settings errors');
     expect(zen_sanitize_list_style('compact') === 'compact', 'valid list style rejected');
     $GLOBALS['caps']['unfiltered_html'] = false;
     $GLOBALS['options']['zen_code_head'] = '<script>saved()</script>';

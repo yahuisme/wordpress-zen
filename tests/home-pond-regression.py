@@ -18,8 +18,8 @@ def cli(*args):
         'php', '/opt/test-tools/wordpress/wp-cli.phar', '--allow-root', f'--path={fixture / "wp"}', *args,
     ], text=True).strip()
 
-expected_db = str(fixture / 'db/zen.sqlite')
-assert json.loads(cli('eval', 'echo wp_json_encode([home_url(), wp_get_environment_type(), FQDB]);')) == [origin, 'local', expected_db]
+expected_db = str((fixture / 'db/zen.sqlite').resolve(strict=True))
+assert json.loads(cli('eval', 'echo wp_json_encode([home_url(), wp_get_environment_type(), realpath(FQDB)]);')) == [origin, 'local', expected_db]
 assert cli('option', 'get', 'show_on_front') == 'posts', 'Start from the posts-index homepage'
 entry = '/wp-content/themes/zen/js/home-pond.js'
 engine = '/wp-content/themes/zen/assets/js/ascii-pond/pond.js'
@@ -84,6 +84,12 @@ with sync_playwright() as playwright:
     workers = browser.new_browser_cdp_session().send('SystemInfo.getProcessInfo')['processInfo']
     assert workers and all(Path(f'/proc/{pid["id"]}/cgroup').read_text() == group for pid in workers)
     assert canvas.get_attribute('data-density') == 'auto' and canvas.get_attribute('data-feed') == '1'
+    motion.wait_for()
+    assert page.evaluate('''engine => {
+        const nav = performance.getEntriesByType('navigation')[0];
+        const asset = performance.getEntriesByName(location.origin + engine)[0];
+        return nav.loadEventStart > 0 && asset?.startTime >= nav.loadEventStart;
+    }''', engine), 'Decorative engine must wait until the page load event'
     instrument()
     assert state()['count'] == 8 and state()['palette'] == [245, 244, 237], state()
     assert page.evaluate('''() => {

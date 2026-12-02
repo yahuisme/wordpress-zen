@@ -993,7 +993,6 @@ select:focus-visible {
     border-left-width: 2px;
     --tw-border-opacity: 1;
     border-color: rgb(17 24 39 / var(--tw-border-opacity, 1));
-    padding-left: calc(1rem - 2px);
     font-weight: 500;
     --tw-text-opacity: 1;
     color: rgb(17 24 39 / var(--tw-text-opacity, 1));
@@ -1100,7 +1099,11 @@ select:focus-visible {
     content: "";
     display: none;
 }
-.wp-block-file a:first-child:before {
+.wp-block-file > .wp-block-file__embed {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+.wp-block-file > a:not(.wp-block-file__button, .wp-element-button)::before {
     content: "↓";
     display: inline-flex;
     align-items: center;
@@ -1121,8 +1124,8 @@ select:focus-visible {
     border-color: color-mix(in srgb, var(--zen-text) 30%, var(--zen-border));
     box-shadow: 0 10px 26px var(--zen-shadow);
 }
-.entry-content .wp-block-file a:first-child,
-.wp-block-file a:first-child {
+.entry-content .wp-block-file > a:not(.wp-block-file__button, .wp-element-button),
+.wp-block-file > a:not(.wp-block-file__button, .wp-element-button) {
     display: inline-flex;
     align-items: center;
     min-width: 0;
@@ -1576,9 +1579,6 @@ select:focus-visible {
 }
 .dark .wp-block-file:hover {
     border-color: color-mix(in srgb, var(--zen-text) 26%, var(--zen-border));
-}
-.dark .wp-block-file a:first-child {
-    color: var(--zen-text);
 }
 .dark .wp-block-file .wp-block-file__button {
     background: var(--zen-text);
@@ -2959,11 +2959,6 @@ select:focus-visible {
         right: 0.4rem;
         width: 2rem;
         height: 2rem;
-    }
-}
-@supports (height: 100dvh) {
-    .zen-toc-drawer {
-        height: 100dvh;
     }
 }
 @supports not (

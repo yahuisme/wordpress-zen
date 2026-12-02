@@ -250,13 +250,22 @@ function zen_sanitize_reading_width($value) {
 }
 
 function zen_sanitize_number($value, $key, $min, $max) {
-    // Match the number control's notation (including decimal/exponent forms).
-    if (is_int($value) || (is_string($value) && preg_match('/\A-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\z/', $value))) {
-        $number = (float) $value;
-        if ($number >= $min && $number <= $max && floor($number) === $number) {
-            return (int) $number;
+    $number = is_int($value) ? $value : null;
+    // Move the decimal point using digits, not a float that can round a fraction to an integer.
+    if (is_string($value) && preg_match('/\A(?=[0-9.])([0-9]*)(?:\.([0-9]+))?(?:[eE]([+-]?[0-9]+))?\z/', $value, $parts)) {
+        $fraction = $parts[2] ?? '';
+        $digits = ltrim($parts[1] . $fraction, '0');
+        $significant = rtrim($digits, '0');
+        $exponent = (int) ($parts[3] ?? 0);
+        $bound = strlen($value);
+        if ($significant !== '' && $exponent >= -$bound && $exponent <= $bound) {
+            $zeros = strlen($digits) - strlen($significant) - strlen($fraction) + $exponent;
+            if ($zeros >= 0 && strlen($significant) + $zeros <= strlen((string) $max)) {
+                $number = (int) ($significant . str_repeat('0', $zeros));
+            }
         }
     }
+    if ($number !== null && $number >= $min && $number <= $max) return $number;
     add_settings_error($key, $key . '_invalid', sprintf(__('请输入 %1$d–%2$d 范围内的整数；已保留上次保存值。', 'zen'), $min, $max));
     return get_option($key);
 }
@@ -349,23 +358,11 @@ function zen_get_published_block_pattern($ref) {
     return $pattern;
 }
 
-function zen_reading_block_text($blocks, $ancestors = array()) {
+function zen_reading_block_text($blocks) {
     $supports_visibility = function_exists('wp_render_block_visibility_support');
     $text = '';
     foreach ($blocks as $block) {
-        if ($supports_visibility && false === ($block['attrs']['metadata']['blockVisibility'] ?? null)) continue;
-        if ('core/block' === $block['blockName']) {
-            $ref = $block['attrs']['ref'] ?? 0;
-            if (!is_int($ref) || $ref <= 0 || isset($ancestors[$ref])) continue;
-            $pattern = zen_get_published_block_pattern($ref);
-            if (!$pattern) continue;
-            $path = $ancestors;
-            $path[$ref] = true;
-            $text .= zen_reading_block_text(parse_blocks($pattern->post_content), $path);
-        } else {
-            $text .= $block['innerHTML'];
-            $text .= zen_reading_block_text($block['innerBlocks'], $ancestors);
-        }
+        $text .= zen_visible_block_markup($block, $supports_visibility);
     }
     return $text;
 }
@@ -533,8 +530,7 @@ function zen_options_page_html() {
                             <th scope="row"><label for="zen_reading_width"><?php echo esc_html($labels['zen_reading_width']); ?></label></th>
                             <td>
                                 <span id="zen-width-presets" hidden>
-                                    <label for="zen_reading_width_preset"><?php esc_html_e('预设', 'zen'); ?></label>
-                                    <select id="zen_reading_width_preset" aria-label="<?php echo esc_attr(__('正文宽度预设', 'zen')); ?>" aria-describedby="zen-reading-width-help">
+                                    <select id="zen_reading_width_preset" aria-label="<?php echo esc_attr(__('选择正文宽度', 'zen')); ?>" aria-describedby="zen-reading-width-help">
                                         <?php foreach (array(600, 720, 768, 800, 960) as $width) : ?>
                                             <option value="<?php echo esc_attr($width); ?>"><?php echo esc_html($width . ' px'); ?></option>
                                         <?php endforeach; ?>
@@ -542,7 +538,7 @@ function zen_options_page_html() {
                                     </select>
                                 </span>
                                 <input type="number" name="zen_reading_width" id="zen_reading_width" value="<?php echo esc_attr($reading_width); ?>" min="600" max="960" step="1" required class="small-text"<?php zen_option_description('zen_reading_width', $errors, 'zen-reading-width-help'); ?>> px
-                                <p class="description" id="zen-reading-width-help"><?php printf(esc_html__('可设为 600–960px，默认 %dpx', 'zen'), zen_get_option_defaults()['zen_reading_width']); ?><span hidden id="zen-width-preset-help"><?php esc_html_e('；预设会填入数值，也可直接修改', 'zen'); ?></span></p>
+                                <p class="description" id="zen-reading-width-help"><?php printf(esc_html__('可设为 600–960px，默认 %dpx', 'zen'), zen_get_option_defaults()['zen_reading_width']); ?></p>
                                 <?php zen_option_error('zen_reading_width', $errors); ?>
                             </td>
                         </tr>

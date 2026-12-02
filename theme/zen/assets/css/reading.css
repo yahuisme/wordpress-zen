@@ -153,6 +153,10 @@ samp { font-family: var(--zen-font-body); }
 }
 .entry-content pre .hljs :where(span) { color: var(--zen-secondary, #504e49); }
 .entry-content pre .hljs .hljs-comment { color: var(--zen-muted, #6b6a64); }
+.entry-content pre .hljs .hljs-addition { color: #18552b; background-color: #dcf5e3; }
+.entry-content pre .hljs .hljs-deletion { color: #822b2b; background-color: #fae4e4; }
+.dark .entry-content pre .hljs .hljs-addition { color: #aff5b4; background-color: #033a16; }
+.dark .entry-content pre .hljs .hljs-deletion { color: #ffdcd7; background-color: #67060c; }
 pre.wp-block-code:not(.entry-content pre) .hljs .hljs-section { color: #58a6ff; }
 .entry-content code:not(pre code),
 .editor-styles-wrapper code:not(pre code) {
