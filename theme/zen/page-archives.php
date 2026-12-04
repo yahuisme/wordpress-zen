@@ -32,10 +32,17 @@ if (!$archive_locked) {
 
             // Build author URLs from the same snapshot as the cache key. A
             // request-local WP_Post can still carry the author before a transfer.
+            $expected_slugs = array();
             if ($archive_authors !== null) {
                 foreach ($archives_query->posts as $index => $archive_post) {
-                    $author = $archive_authors[$archive_post->ID] ?? null;
-                    if ($author !== null && (int) $archive_post->post_author !== (int) $author) {
+                    $snapshot = $archive_authors[$archive_post->ID] ?? null;
+                    if ($snapshot === null) {
+                        $archive_cache_key = null;
+                        continue;
+                    }
+                    [, $author, $slug] = $snapshot;
+                    $expected_slugs[$author] = $slug;
+                    if ((int) $archive_post->post_author !== (int) $author) {
                         $current = clone $archive_post;
                         $current->post_author = (int) $author;
                         $archives_query->posts[$index] = $current;
@@ -46,6 +53,16 @@ if (!$archive_locked) {
             // We bypass the secondary Loop, so Core's usual author priming does not run.
             if ($archive_prime_authors && $archives_query->posts) {
                 update_post_author_caches($archives_query->posts);
+            }
+            // Core still reads the user cache when building each permalink.
+            // Do not persist URLs if that cache belongs to an older snapshot.
+            if ($archive_cache_key !== null) {
+                foreach ($expected_slugs as $author => $slug) {
+                    if ((get_userdata($author)->user_nicename ?? null) !== $slug) {
+                        $archive_cache_key = null;
+                        break;
+                    }
+                }
             }
 
             foreach ($archives_query->posts as $archive_post) {
@@ -82,6 +99,14 @@ if (!$archive_locked) {
             <time datetime="<?php echo esc_attr($archives_posts[0]['date']); ?>"><?php echo esc_html(str_replace('-', '.', $archives_posts[0]['date'])); ?></time>
         </p>
     <?php endif; ?>
+    <?php while (have_posts()) : the_post(); ?>
+        <?php if (!$archive_locked && trim((string) get_post_field('post_content', get_the_ID(), 'raw')) !== '') : ?>
+            <div class="zen-reading-shell">
+                <div class="zen-directory-intro entry-content"><?php the_content(); ?></div>
+                <?php zen_content_page_links(); ?>
+            </div>
+        <?php endif; ?>
+    <?php endwhile; ?>
 </header>
 
 <?php if ($archive_locked) : ?>

@@ -285,6 +285,9 @@ body .font-serif {
     border-radius: 8px;
     background: var(--zen-surface);
 }
+.zen-pond-active .zen-latest-card {
+    background-color: color-mix(in srgb, var(--zen-surface) 88%, transparent);
+}
 .zen-latest-card a:not(.zen-post-title-link) { position: relative; z-index: 1; }
 .zen-latest-card .zen-post-title-link::after {
     content: '';
@@ -299,7 +302,11 @@ body .font-serif {
     font: 500 0.82rem/1 var(--zen-font-heading);
     letter-spacing: 0.09em;
 }
-.zen-latest-card .zen-post-title { font-size: clamp(1.35rem, 1.42rem + 1.12vw, 2.35rem); line-height: 1.25; }
+.zen-latest-card .zen-post-title {
+    font-size: clamp(1.35rem, 1.42rem + 1.12vw, 2.35rem);
+    line-height: 1.25;
+    text-wrap: balance;
+}
 .zen-latest-card .zen-post-excerpt {
     max-width: 768px;
     margin-top: 14px;
@@ -462,6 +469,9 @@ body .font-serif {
     height: 100vh;
     height: 100dvh;
 }
+/* Overlap the WordPress admin bar only while Zen owns a dialog. */
+body .zen-modal-layer { z-index: 100000; }
+body #drawer-toc.zen-modal-layer { z-index: 100001; }
 #drawer-toc.translate-x-full {
     box-shadow: none;
 }

@@ -122,6 +122,21 @@ try:
                     record(owner + ' legacy forward Tab wraps to visible first control', page.locator(first).evaluate('e=>e===document.activeElement'))
                     page.keyboard.press('Escape')
                     page.wait_for_timeout(350)
+                context.add_cookies(json.loads((root / 'cookies.json').read_text()))
+                assert page.goto(origin + '/?p=' + post, wait_until='networkidle').ok
+                toolbar = page.locator('#wpadminbar')
+                assert toolbar.is_visible()
+                for trigger, selector in (('#header-toc-btn', '#drawer-toc'), ('#native-lifecycle-image', '#lightbox'), ('#search-toggle', '#search-modal')):
+                    page.locator(trigger).click()
+                    dialog = page.locator(selector)
+                    assert dialog.evaluate('''e => {
+                        const bar = document.getElementById('wpadminbar');
+                        return bar.inert && Number(getComputedStyle(e).zIndex) > Number(getComputedStyle(bar).zIndex);
+                    }'''), selector
+                    page.keyboard.press('Escape')
+                    assert toolbar.evaluate('e => !e.inert')
+                    assert page.locator(trigger).evaluate('e => document.activeElement === e')
+                    record(selector + ' paints above the toolbar until Escape', True)
             elif case == 'focus-return':
                 article_url = origin + '/?p=' + post
                 page.set_default_timeout(5000)

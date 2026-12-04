@@ -58,9 +58,9 @@ function zen_link_order_metabox_render($link) {
     ?>
     <p>
         <label for="zen_link_order"><?php esc_html_e('排序：', 'zen'); ?></label>
-        <input type="number" name="zen_link_order" id="zen_link_order" value="<?php echo esc_attr($order); ?>" min="0" max="2147483647" step="1" class="small-text" aria-describedby="zen-link-order-help">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" name="zen_link_order" id="zen_link_order" value="<?php echo esc_attr($order); ?>" class="small-text" aria-describedby="zen-link-order-help">
     </p>
-    <p class="description" id="zen-link-order-help"><?php esc_html_e('数字越小越靠前，填 0 或留空排在最后', 'zen'); ?></p>
+    <p class="description" id="zen-link-order-help"><?php esc_html_e('只填数字（最大 2147483647）；数字越小越靠前，填 0 或留空排在最后', 'zen'); ?></p>
     <?php
 }
 

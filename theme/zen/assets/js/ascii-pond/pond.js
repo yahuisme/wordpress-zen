@@ -158,9 +158,6 @@ export class PondRenderer {
     this.canvas = canvas;
     this.visibleCtx = canvas.getContext("2d");
     this.ctx = this.visibleCtx;
-    // Two offscreen layers for the theme reveal (old palette, new palette).
-    this.layerA = document.createElement("canvas");
-    this.layerB = document.createElement("canvas");
     this.reveal = null;
     this.dpr = 1;
     this.cellW = 8;
@@ -190,7 +187,7 @@ export class PondRenderer {
     this.canvas.height = Math.round(height * dpr);
     this.revealWidth = width;
     this.revealHeight = height;
-    this.allocLayers(dpr);
+    if (this.reveal) this.sizeRevealLayers();
 
     const n = this.cols * this.rows;
     this.grid = {
@@ -318,28 +315,31 @@ export class PondRenderer {
 
   /** Start a circular theme wipe at (x, y) in CSS pixels, ending on `to`. */
   startReveal(x, y, to) {
-    if (!this.layerA) { this.palette = to; return; }
+    if (!this.grid) { this.palette = to; return; }
+    const oldCanvas = this.reveal?.oldCanvas ?? document.createElement("canvas");
+    const newCanvas = this.reveal?.newCanvas ?? document.createElement("canvas");
     const farthest = Math.hypot(Math.max(x, this.revealWidth - x), Math.max(y, this.revealHeight - y));
     this.reveal = {
       x, y, to, from: this.palette,
-      oldCanvas: this.layerA, newCanvas: this.layerB,
-      oldCtx: this.layerA.getContext("2d"), newCtx: this.layerB.getContext("2d"),
+      oldCanvas, newCanvas,
+      oldCtx: oldCanvas.getContext("2d"), newCtx: newCanvas.getContext("2d"),
       start: performance.now(), duration: 800, feather: 64, maxRadius: farthest, radius: 0,
     };
+    this.sizeRevealLayers();
   }
 
   endReveal() {
     this.palette = this.reveal.to;
     this.reveal = null;
+    this.ctx = this.visibleCtx;
   }
 
-  /** Size the two reveal layers; `scale` is device pixels per CSS pixel. */
-  allocLayers(scale) {
-    this.layerScale = scale;
-    for (const layer of [this.layerA, this.layerB]) {
-      if (!layer) continue;
-      layer.width = Math.round(this.revealWidth * scale);
-      layer.height = Math.round(this.revealHeight * scale);
+  /** Resize only the active wipe's layers, matching the visible canvas. */
+  sizeRevealLayers() {
+    this.layerScale = this.dpr;
+    for (const layer of [this.reveal.oldCanvas, this.reveal.newCanvas]) {
+      layer.width = this.canvas.width;
+      layer.height = this.canvas.height;
     }
   }
 

@@ -53,11 +53,16 @@ function zen_directory_option($key, $value) {
     if (!array_key_exists($key, $GLOBALS['zen_directory_options'])) $GLOBALS['zen_directory_options'][$key] = get_option($key, null);
     update_option($key, $value);
 }
-function zen_directory_render($template, $page_id) {
-    wp(array('page_id'=>$page_id));
+function zen_directory_render($template, $page_id, $page = 0) {
+    wp(array('page_id'=>$page_id) + ($page ? array('page'=>$page) : array()));
     if (get_queried_object_id() !== $page_id || get_the_ID() !== $page_id) throw new RuntimeException('Directory request fixture mismatch');
+    $loop_ended = did_action('loop_end');
     ob_start();
-    try { include get_template_directory() . '/' . $template; return ob_get_contents(); }
+    try {
+        include get_template_directory() . '/' . $template;
+        if ($template === 'page-archives.php' && (in_the_loop() || did_action('loop_end') <= $loop_ended)) throw new RuntimeException('Archive template must complete the main Loop');
+        return ob_get_contents();
+    }
     finally { ob_end_clean(); wp_reset_query(); }
 }
 function zen_directory_warm($page_id) {
@@ -117,10 +122,15 @@ function zen_directory_password() {
             zen_directory_check(!post_password_required($page_id), "$template: native cookie unlocks page");
             $html = zen_directory_render($template, $page_id);
             zen_directory_check(str_contains($html, $canary) && !str_contains($html, 'post-password-form'), "$template: cookie restores directory");
-            zen_directory_check(str_contains($html, 'ZEN_DIRECTORY_PRIVATE') === ($template === 'page-links.php'), "$template: unlocked body preserves existing template contract");
+            zen_directory_check(str_contains($html, '<p>ZEN_DIRECTORY_PRIVATE</p>'), "$template: unlocked body renders through the native content filter");
             wp_update_post(array('ID'=>$page_id, 'post_password'=>''));
             unset($_COOKIE[$cookie_key]);
             zen_directory_check(str_contains(zen_directory_render($template, $page_id), $canary), "$template: ordinary public directory remains available");
+            wp_update_post(array('ID'=>$page_id, 'post_content'=>'<p>First introduction</p><!--nextpage--><p>Second introduction</p>'));
+            $first = zen_directory_render($template, $page_id);
+            $second = zen_directory_render($template, $page_id, 2);
+            zen_directory_check(str_contains($first, '<p>First introduction</p>') && !str_contains($first, '<p>Second introduction</p>') && str_contains($first, 'class="zen-page-links"'), "$template: first page exposes native pagination");
+            zen_directory_check(str_contains($second, '<p>Second introduction</p>') && !str_contains($second, '<p>First introduction</p>') && str_contains($second, $canary), "$template: second page exposes its own body and the directory");
         } finally {
             remove_action('pre_get_posts', $query_probe);
             remove_filter('get_bookmarks', $bookmark_probe);

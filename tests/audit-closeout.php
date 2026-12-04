@@ -127,6 +127,9 @@ function wp_kses_post($value) { return $value; }
 function get_pages($args) { return array(); }
 function home_url($path = '') { return 'https://example.test' . $path; }
 function wp_reset_postdata() {}
+function have_posts() { return false; }
+function get_the_ID() { return 1; }
+function get_post_field() { return ''; }
 class WP_Query {
     public $posts; public $max_num_pages = 1;
     public function get($key) { return $key === 'posts_per_page' ? 500 : ''; }

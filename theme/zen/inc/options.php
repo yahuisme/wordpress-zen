@@ -672,7 +672,7 @@ function zen_options_page_html() {
             <details class="zen-options-group" id="zen-pond" open>
                 <summary><?php esc_html_e('首页背景', 'zen'); ?></summary>
                 <div class="zen-group-content"><table class="form-table" role="presentation">
-                    <?php zen_checkbox_field('zen_show_home_pond', $labels['zen_show_home_pond'], __('在首页显示锦鲤背景', 'zen'), $errors); ?>
+                    <?php zen_checkbox_field('zen_show_home_pond', $labels['zen_show_home_pond'], __('在网站首页显示锦鲤，访客可从页眉关闭动画', 'zen'), $errors); ?>
                     <tr><th scope="row"><label for="zen_pond_density"><?php echo esc_html($labels['zen_pond_density']); ?></label></th>
                         <td><select name="zen_pond_density" id="zen_pond_density"<?php zen_option_description('zen_pond_density', $errors); ?>>
                             <?php foreach (zen_pond_density_choices() as $value => $label) : ?>

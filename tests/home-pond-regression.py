@@ -37,6 +37,14 @@ with sync_playwright() as playwright:
         env={**os.environ, 'DBUS_SESSION_BUS_ADDRESS': 'disabled:', 'DBUS_SYSTEM_BUS_ADDRESS': 'disabled:'},
     )
     context = browser.new_context(viewport={'width': 1440, 'height': 960}, color_scheme='light')
+    context.add_init_script('''(() => {
+        window.createdCanvases = 0;
+        const create = Document.prototype.createElement;
+        Document.prototype.createElement = function (tag, ...args) {
+            if (tag === 'canvas') window.createdCanvases++;
+            return create.call(this, tag, ...args);
+        };
+    })()''')
     context.route('**/*', lambda r: r.continue_() if r.request.url.startswith(origin + '/') else r.abort())
     page = context.new_page()
     page.set_default_timeout(8000)
@@ -71,6 +79,21 @@ with sync_playwright() as playwright:
     def state():
         return page.evaluate('window.pondState')
 
+    def card_surface(translucent):
+        surface = page.locator('.zen-latest-card').evaluate('''card => {
+            const style = getComputedStyle(card);
+            const color = new OffscreenCanvas(1, 1).getContext('2d');
+            color.fillStyle = style.backgroundColor;
+            color.fillRect(0, 0, 1, 1);
+            return {alpha: color.getImageData(0, 0, 1, 1).data[3], opacity: style.opacity};
+        }''')
+        assert surface['opacity'] == '1', 'Card text and links must stay fully opaque'
+        if translucent:
+            assert 210 <= surface['alpha'] < 245, surface
+        else:
+            assert surface['alpha'] == 255, surface
+        return surface['alpha']
+
     def absent(url):
         visit(url)
         assert canvas.count() == 0, url
@@ -93,7 +116,9 @@ with sync_playwright() as playwright:
             && nav.loadEventStart > 0 && assets[0].startTime >= nav.loadEventStart;
     }''', engine), 'Decorative engine must have a cache version and wait until the page load event'
     instrument()
+    desktop_alpha = card_surface(translucent=True)
     assert state()['count'] == 8 and state()['palette'] == [245, 244, 237], state()
+    assert page.evaluate('createdCanvases') == 0, 'Regular pond drawing does not need offscreen theme wipe canvases'
     assert page.evaluate('''() => {
         const e = document.querySelector('#zen-home-pond');
         return new Uint32Array(e.getContext('2d').getImageData(0, 0, e.width, e.height).data.buffer).some(Boolean);
@@ -105,6 +130,8 @@ with sync_playwright() as playwright:
     page.locator('#theme-toggle').click()
     page.locator('#theme-toggle').click()
     page.wait_for_function('window.pondState?.palette.join() === "20,20,19"')
+    assert page.evaluate('createdCanvases') == 0, 'Zen changes palettes without a circular wipe'
+    card_surface(translucent=True)
     page.emulate_media(reduced_motion='reduce')
     visit(home)
     canvas.wait_for(state='visible')
@@ -114,6 +141,7 @@ with sync_playwright() as playwright:
     page.keyboard.press('Enter')
     assert motion.get_attribute('aria-pressed') == 'false' and motion.evaluate('e => e === document.activeElement')
     canvas.wait_for(state='hidden')
+    card_surface(translucent=False)
     stopped = state()['time']
     page.evaluate('() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
     assert state()['time'] == stopped, 'Hidden pond must stop rendering'
@@ -123,6 +151,7 @@ with sync_playwright() as playwright:
     page.emulate_media(reduced_motion='no-preference')
     page.set_viewport_size({'width': 390, 'height': 844})
     page.wait_for_function('window.pondState?.count === 3', timeout=20000)
+    assert card_surface(translucent=True) == desktop_alpha
     assert page.evaluate('document.documentElement.scrollWidth === innerWidth')
     mobile = context.new_cdp_session(page)
     mobile.send('Emulation.setDeviceMetricsOverride', {
@@ -131,7 +160,9 @@ with sync_playwright() as playwright:
     visit(home)
     instrument()
     assert state()['count'] == 3, state()
+    assert card_surface(translucent=True) == desktop_alpha
     assert canvas.evaluate('e => e.height === 1688 && e.getBoundingClientRect().height === 844')
+    assert page.evaluate('createdCanvases') == 0
     # ResizeObserver runs after animation callbacks, just before paint. A
     # callback that resets the bitmap here exposes an empty frame on resize.
     for height in (783, 844, 796, 844):
@@ -159,6 +190,20 @@ with sync_playwright() as playwright:
         assert result['next']['height'] == height * 2, result
         assert result['observed']['ink'], f'Background blanked before paint at {height}px: {result}'
     canvas.evaluate("canvas => canvas.style.removeProperty('height')")
+    assert page.evaluate('createdCanvases') == 0, 'Resizing must not allocate unused wipe buffers'
+    assert canvas.evaluate('''async e => {
+        const { Pond, PondRenderer } = await import(e.dataset.engine);
+        const output = document.createElement('canvas');
+        const palette = { page: [20, 20, 19] };
+        const renderer = new PondRenderer(output, { dark: palette, light: palette });
+        renderer.resize(80, 60, 2);
+        renderer.startReveal(40, 30, palette);
+        const { oldCanvas, newCanvas } = renderer.reveal;
+        if (createdCanvases !== 3 || oldCanvas.width !== 160 || newCanvas.height !== 120) return false;
+        renderer.paintReveal(new Pond([]));
+        renderer.endReveal();
+        return renderer.reveal === null && renderer.ctx === renderer.visibleCtx;
+    }'''), 'Explicit circular wipe must still allocate, paint and release both layers'
     print('PASS mobile-height changes keep a painted background before and after bitmap resize', flush=True)
     if len(sys.argv) > 2:
         page.screenshot(path=str(Path(sys.argv[2]) / 'zen-koi-mobile.png'))
@@ -245,6 +290,7 @@ with sync_playwright() as playwright:
     assert cli('option', 'get', 'zen_show_home_pond') == '0'
     context.clear_cookies()
     absent(home)
+    card_surface(translucent=False)
     context.add_cookies(cookies)
     visit(settings)
     assert not page.locator('#zen_show_home_pond').is_checked()

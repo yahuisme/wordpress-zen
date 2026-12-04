@@ -178,10 +178,18 @@ function zen_output_meta_description() {
 }
 add_action('wp_head', 'zen_output_meta_description');
 
-// The empty search landing page has a form, not a list of results.
 add_filter('document_title_parts', static function ($parts) {
-    if (is_search() && '' === trim(get_search_query(false))) {
+    if (!is_search()) return $parts;
+    $query = get_search_query(false);
+    if ('' === trim($query)) {
+        // The landing page has a form, not a list of results.
         $parts['title'] = esc_html__('搜索', 'zen');
+    } else {
+        // Keep Core's translated format and any earlier replacement by plugins.
+        $format = __('Search Results for &#8220;%s&#8221;');
+        if (($parts['title'] ?? '') === sprintf($format, esc_attr($query))) {
+            $parts['title'] = sprintf($format, htmlspecialchars($query, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+        }
     }
     return $parts;
 });
@@ -195,10 +203,11 @@ function zen_json_ld() {
         $post = get_queried_object();
 
         $author_id = $post->post_author;
+        $headline = trim(html_entity_decode(wp_strip_all_tags(get_the_title($post)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         $payload = array(
             '@context' => 'https://schema.org',
             '@type' => 'BlogPosting',
-            'headline' => html_entity_decode(wp_strip_all_tags(get_the_title($post)), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            'headline' => $headline !== '' ? $headline : __('无标题', 'zen'),
             'datePublished' => get_the_date('c', $post),
             'dateModified' => get_the_modified_date('c', $post),
             'mainEntityOfPage' => array(

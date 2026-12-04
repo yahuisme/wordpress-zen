@@ -80,15 +80,22 @@ async def check(post):
 
             assert await fallback.get_attribute('href') == origin + '/?s='
             await fallback.click(trial=True)
+            await fallback.focus()
             before = await geometry()
             allow_main.set()
-            await page.locator('#search-toggle').wait_for()
+            search = page.locator('#search-toggle')
+            await search.wait_for()
+            assert await search.evaluate('button => button === document.activeElement'), 'Enhancing search must not discard focus'
             assert before == await geometry(), 'Late main.js moved the homepage layout'
             await asyncio.wait_for(pond_requested.wait(), timeout=8)
             assert await page.locator('#zen-home-pond-toggle').is_hidden()
             allow_pond.set()
             await page.locator('#zen-home-pond-toggle').wait_for()
             assert before == await geometry(), 'Late pond import moved the homepage layout'
+            await page.keyboard.press('Enter')
+            assert await page.locator('#search-input').evaluate('input => input === document.activeElement')
+            await page.keyboard.press('Escape')
+            assert await search.evaluate('button => button === document.activeElement')
             print('PASS 320px header geometry with delayed controls and native search', flush=True)
         finally:
             allow_main.set()

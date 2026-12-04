@@ -93,6 +93,7 @@ function wp_html_excerpt($text, $length, $more = null) {
     return $excerpt . ($excerpt !== $text ? $more : '');
 }
 function esc_attr($text) { return htmlspecialchars($text, ENT_QUOTES, 'UTF-8', false); }
+function __($text, $domain = '') { return $text; }
 function esc_html__($text, $domain = '') { return esc_attr($text); }
 function wp_json_encode($value, $flags = 0) { return json_encode($value, $flags); }
 function seo_output() {
@@ -270,6 +271,8 @@ seo_check(null !== seo_meta($output) && null === seo_schema($output), 'schema ca
 seo_context('post', array('excerpt' => '<em>Use</em> &lt;picture&gt; for responsive images'));
 $output = seo_output();
 seo_check('Use <picture> for responsive images' === seo_meta($output) && seo_meta($output) === (seo_schema($output)['description'] ?? null), 'escaped code stays readable in both metadata formats');
+seo_context('post', array('title' => '   '));
+seo_check((seo_schema(seo_output())['headline'] ?? null) === '无标题', 'an untitled post has a usable article headline');
 seo_context('post', array('excerpt' => '<script>alert(1)</script><p>Safe "text" &amp; value</p>'));
 $output = seo_output();
 seo_check('Safe "text" & value' === seo_meta($output), 'description removes scripts and preserves escaped text');

@@ -246,6 +246,8 @@ const zenInit = () => {
     };
     const lockModal = (container, dismiss, control, backdrop) => {
         activeModal = { container, dismiss };
+        container.classList.add('zen-modal-layer');
+        backdrop?.classList.add('zen-modal-layer');
         focusModal(container, control);
         const background = [];
         const isolate = (parent) => {
@@ -266,6 +268,8 @@ const zenInit = () => {
         const priority = style.getPropertyPriority('overflow');
         style.setProperty('overflow', 'hidden');
         activeModal.restore = () => {
+            container.classList.remove('zen-modal-layer');
+            backdrop?.classList.remove('zen-modal-layer');
             style.setProperty('overflow', overflow, priority);
             for (const [node, wasInert, ariaHidden] of background) {
                 if (!wasInert) node.removeAttribute('inert');
@@ -1035,7 +1039,10 @@ const zenInit = () => {
         searchModal.hidden = false;
         searchToggle.hidden = false;
         const searchFallback = document.getElementById('search-fallback');
-        if (searchFallback) searchFallback.hidden = true;
+        if (searchFallback) {
+            if (document.activeElement === searchFallback) searchToggle.focus({ preventScroll: true });
+            searchFallback.hidden = true;
+        }
     }
 
     // Optional enhancement runs only after every basic control has its listeners.

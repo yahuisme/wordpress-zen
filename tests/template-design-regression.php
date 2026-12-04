@@ -166,6 +166,10 @@ test('category navigation ignores legacy selections and uses every nonempty cate
     check(strpos($html, '分类1') < strpos($html, '分类2') && str_contains($html, 'href="/post/42"'), 'native category ordering or posts URL lost');
     check($GLOBALS['options']['zen_category_ids'] === array(7, 2, 5), 'rendering rewrote the legacy category row');
     check(str_contains($html, 'zen-category-track') && str_contains($html, 'zen-category-prev') && str_contains($html, 'zen-category-next'), 'frontend category rail controls were removed');
+    $GLOBALS['native_options'] = array('show_on_front' => 'page');
+    check(!str_contains(capture('zen_category_navigation'), '>全部</a>'), 'static home must not be labeled as the posts index');
+    $GLOBALS['native_options'] = array('show_on_front' => 'posts');
+    check((bool) preg_match('~href="https://example\.test/"[^>]*>全部</a>~', capture('zen_category_navigation')), 'latest-posts home remains the all-posts destination');
     $GLOBALS['category_archive'] = false;
 });
 function wp_date($format) { return $format === 'Y' ? '2026' : ''; }
@@ -207,7 +211,7 @@ test('editorial dates retain older years; a later sticky position cannot pick an
     check(zen_get_latest_index_post(array($locked)) === null, 'no eligible post should render no card');
 });
 
-test('latest card shows only a single-line date and leaves ordinary category metadata alone', function () {
+test('latest card shows a single-line date and links to the featured post category', function () {
     $previous_query = $GLOBALS['wp_query'];
     $previous_options = $GLOBALS['options'];
     $GLOBALS['options']['zen_show_latest_card'] = 1;
@@ -232,7 +236,10 @@ test('latest card shows only a single-line date and leaves ordinary category met
             check($date->getAttribute('datetime') === $year . '-11-09T12:00:00+00:00', 'card must retain its complete machine-readable date');
             $date_link = $date->parentNode;
             check($date_link instanceof DOMElement && str_contains($date_link->getAttribute('aria-label'), $year . '年11月9日'), 'card date must expose its full date to assistive technology');
-            check($xpath->query('//article[@class="zen-latest-card"]//a[contains(@class,"zen-meta-category")]')->length === 0, 'categorized card must not repeat the category');
+            $categories = $xpath->query('//article[@class="zen-latest-card"]//div[@class="zen-post-meta"]/a[contains(@class,"zen-meta-category")]');
+            check($categories->length === 1, 'latest card must show exactly one category from its explicit post');
+            $category = $categories->item(0);
+            check($category instanceof DOMElement && $category->textContent === '阅读 & 记录' && $category->getAttribute('href') === '/category/2/', 'latest card must link to the correct category with safely rendered text');
             check(str_contains(capture(static function () use ($latest) { zen_index_post_meta('full', $latest); }), '阅读 &amp; 记录'), 'ordinary metadata must retain its category');
             check(str_contains($html, '最近发布 ' . $year . '.11.09'), 'masthead date is independent of the card');
             check(str_contains(zen_post_date_html('full', $latest), '>' . $year . '.11.09</time>'), 'article detail dates must keep the year');
@@ -694,6 +701,7 @@ test('tags and friend links only offer more when the list exceeds twenty entries
     unset($GLOBALS['directory_tags'], $GLOBALS['bookmarks']);
 });
 function get_transient($key) { return $GLOBALS['transients'][$key] ?? false; }
+function get_post_field($field, $id, $context) { return ''; }
 test('archive directory has one open disclosure per year and static month headings', function () {
     $GLOBALS['transients'][zen_archive_cache_key()] = array(
         array('id' => 8, 'url' => '/post/8', 'title' => '同月的另一篇文章', 'year' => '2026', 'date' => '2026-10-19'),

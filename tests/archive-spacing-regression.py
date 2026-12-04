@@ -7,6 +7,9 @@ php = '''<?php
 function get_header() {}
 function get_footer() {}
 function post_password_required() { return false; }
+function have_posts() { return false; }
+function get_the_ID() { return 1; }
+function get_post_field() { return ''; }
 function get_the_title($post = null) { return '归档'; }
 function esc_html($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
 function esc_url($v) { return esc_html($v); }

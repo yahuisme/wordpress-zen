@@ -53,17 +53,27 @@ with sync_playwright() as p:
             if is_first:
                 assert card.locator('h2 a').is_visible() and card.locator('.zen-post-excerpt').is_visible()
                 assert_date(card.locator('time'), 'list')
-                assert card.locator('.zen-meta-category').count() == 0, 'Latest card metadata is date-only'
+                category = card.locator('.zen-meta-category')
+                assert category.count() == 1 and category.is_visible(), 'The latest card must show its category'
                 date_link = card.locator('.zen-post-meta a:has(> time)')
                 assert date_link.is_visible() and date_link.get_attribute('href')
                 page.evaluate('document.fonts.ready.then(() => true)')
-                date_link.scroll_into_view_if_needed()
-                assert date_link.evaluate('''link => {
-                    const range = document.createRange();
-                    range.selectNodeContents(link);
-                    const line = range.getClientRects()[0];
-                    return line && link.contains(document.elementFromPoint(line.left + line.width / 2, line.top + line.height / 2));
-                }'''), 'The card title overlay must not intercept the date link'
+                for link in (date_link, category):
+                    link.scroll_into_view_if_needed()
+                    assert link.evaluate('''link => {
+                        const range = document.createRange();
+                        range.selectNodeContents(link);
+                        const lines = [...range.getClientRects()];
+                        return lines.length > 0 && lines.every(line =>
+                            link.contains(document.elementFromPoint(line.left + line.width / 2, line.top + line.height / 2)));
+                    }'''), 'The card title overlay must not intercept metadata links'
+                if width == 390:
+                    href = category.get_attribute('href')
+                    assert href.startswith(origin) and href != card.locator('h2 a').get_attribute('href')
+                    with page.expect_navigation():
+                        category.click()
+                    assert page.url == href and page.locator('body.category').count() == 1
+                    page.go_back(wait_until='load')
                 assert items.locator('.zen-meta-category').count() == 0, 'Ordinary index rows remain date-only'
                 assert card.locator('time span').count() == 0, 'Latest card date stays unsplit'
                 assert card.locator('time').evaluate('e=>{const r=document.createRange();r.selectNodeContents(e);return r.getClientRects().length}') == 1

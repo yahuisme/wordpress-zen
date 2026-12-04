@@ -126,6 +126,8 @@ try {
     $search = 'Literal HTML <figure> &copy;';
     $GLOBALS['wp_query'] = $GLOBALS['wp_the_query'] = new WP_Query(array('s' => $search));
     content_native_check(is_search() && get_search_query(false) === $search, 'Core retains literal text in the native search query');
+    $tab_title = html_entity_decode(wp_get_document_title(), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    content_native_check(str_contains($tab_title, $search), 'document title preserves the same literal search input');
     ob_start();
     try {
         zen_output_meta_description();

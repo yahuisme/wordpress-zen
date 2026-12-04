@@ -61,16 +61,46 @@ try {
         update_option('stylesheet', 'zen');
         $wp_rewrite->set_permalink_structure('/%author%/%postname%/');
         foreach (get_posts(array('post_status' => 'publish', 'fields' => 'ids')) as $sample) wp_delete_post($sample, true);
-        $post = $expect_id(wp_insert_post(array('post_title' => 'Archive multisite author control', 'post_type' => 'post', 'post_status' => 'publish', 'post_author' => $old), true));
-        $page = $expect_id(wp_insert_post(array('post_title' => 'Archive', 'post_type' => 'page', 'post_status' => 'publish', 'page_template' => 'page-archives.php'), true));
-        $old_post = get_post($post);
+        $archive_post_id = $expect_id(wp_insert_post(array('post_title' => 'Archive multisite author control', 'post_type' => 'post', 'post_status' => 'publish', 'post_author' => $old), true));
+        $archive_page_id = $expect_id(wp_insert_post(array('post_title' => 'Archive', 'post_type' => 'page', 'post_status' => 'publish', 'page_template' => 'page-archives.php'), true));
+        $old_post = get_post($archive_post_id);
         $old_url = get_permalink($old_post);
         $key = zen_archive_cache_key();
-        $warm = $render($page);
+        $warm = $render($archive_page_id);
         $check(str_contains($old_url, '/archive-old-') && str_contains($warm, esc_url($old_url)) && is_array(get_transient($key)), 'child archive and old author link are warm');
-        $check(str_contains($render($page), esc_url($old_url)) && zen_archive_cache_key() === $key, 'warm reads retain the child key and author link');
+        $check(str_contains($render($archive_page_id), esc_url($old_url)) && zen_archive_cache_key() === $key, 'warm reads retain the child key and author link');
         $uptime = zen_get_site_uptime();
         $uptime_key = function_exists('zen_uptime_cache_key') ? zen_uptime_cache_key() : 'zen_site_uptime';
+    } finally { restore_current_blog(); }
+
+    // A network profile save fires no invalidation hook on the child blog.
+    $previous_slug = get_userdata($old)->user_nicename;
+    $slug = 'archive-renamed-' . $suffix;
+    $check(!is_wp_error(wp_update_user(array('ID' => $old, 'user_nicename' => $slug))) && zen_archive_cache_key() === $main_key, 'renaming a network user leaves the main archive warm');
+    switch_to_blog($child);
+    try {
+        $renamed_url = get_permalink($archive_post_id);
+        $check($renamed_url !== $old_url && str_contains($renamed_url, '/' . $slug . '/'), 'Core uses the new author slug');
+        $new_key = zen_archive_cache_key();
+        $check($new_key !== $key && get_transient($new_key) === false, 'child archive signature includes the current author slug');
+        // Model an in-flight child request with the old user object already in its local cache.
+        $fresh_user = get_userdata($old)->data;
+        $stale_user = clone $fresh_user;
+        $stale_user->user_nicename = $previous_slug;
+        wp_cache_set($old, $stale_user, 'users');
+        $check(get_permalink($archive_post_id) === $old_url, 'fixture exposes a stale author slug to Core');
+        try {
+            $render($archive_page_id);
+            $rows = get_transient($new_key);
+            $check($rows === false || (array_column($rows, 'url', 'id')[$archive_post_id] ?? null) === $renamed_url, 'in-flight archive cannot store stale slugs under the new signature');
+        } finally {
+            wp_cache_set($old, $fresh_user, 'users');
+        }
+        $html = $render($archive_page_id);
+        $check(str_contains($html, esc_url($renamed_url)) && !str_contains($html, esc_url($old_url)), 'warm child archive replaces the stale author URL');
+        $key = zen_archive_cache_key();
+        $old_url = $renamed_url;
+        $check(get_transient($uptime_key) === $uptime, 'renaming leaves unrelated child uptime warm');
     } finally { restore_current_blog(); }
 
     // Same Core call sequence as network/users.php, with the network request
@@ -79,18 +109,18 @@ try {
     $check(wpmu_delete_user($old) && get_current_blog_id() === $main && zen_archive_cache_key() === $main_key, 'Core deletes the old network user without invalidating the main site archive');
     switch_to_blog($child);
     try {
-        $new_url = get_permalink($post);
-        $check((int) get_post($post)->post_author === $new && str_contains($new_url, '/archive-new-'), 'Core post-cache cleanup exposes the new author link');
+        $new_url = get_permalink($archive_post_id);
+        $check((int) get_post($archive_post_id)->post_author === $new && str_contains($new_url, '/archive-new-'), 'Core post-cache cleanup exposes the new author link');
         $check(zen_archive_cache_key() !== $key && get_transient(zen_archive_cache_key()) === false, 'obsolete child archive key is unreachable after Core cleanup');
         // A separate request may have primed its local post cache before the
         // transfer. Model that input without writing stale data into a drop-in.
-        wp_cache_set($post, $old_post, 'posts');
-        $check((int) get_post($post)->post_author === $old, 'fixture exposes the earlier request-local author object');
-        $html = $render($page);
+        wp_cache_set($archive_post_id, $old_post, 'posts');
+        $check((int) get_post($archive_post_id)->post_author === $old, 'fixture exposes the earlier request-local author object');
+        $html = $render($archive_page_id);
         $check(str_contains($html, esc_url($new_url)) && !str_contains($html, esc_url($old_url)), 'child archive now renders the reassigned author link');
         $cached = get_transient(zen_archive_cache_key());
         $urls = is_array($cached) ? array_column($cached, 'url', 'id') : array();
-        $check(($urls[$post] ?? null) === $new_url, 'warm current archive stores only the new author link');
+        $check(($urls[$archive_post_id] ?? null) === $new_url, 'warm current archive stores only the new author link');
         $check(get_transient($uptime_key) === $uptime, 'reassignment leaves unrelated site uptime warm');
     } finally { restore_current_blog(); }
 } finally {

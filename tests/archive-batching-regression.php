@@ -6,6 +6,9 @@ function add_action($hook,$callback,...$args){}
 function get_header(){}function get_footer(){}function the_title(){echo 'Archives';}
 function __($value,$domain=''){return $value;}
 function post_password_required(){return false;}
+function have_posts(){return false;}
+function get_the_ID(){return 1;}
+function get_post_field(){return '';}
 function get_locale(){return 'en_US';}
 function home_url(){return 'https://example.test';}
 function get_transient($key){return $GLOBALS['cache'][$key]??false;}
