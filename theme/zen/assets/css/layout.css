@@ -286,7 +286,7 @@ body .font-serif {
     background: var(--zen-surface);
 }
 .zen-pond-active .zen-latest-card {
-    background-color: color-mix(in srgb, var(--zen-surface) 88%, transparent);
+    background-color: color-mix(in srgb, var(--zen-surface) 70%, transparent);
 }
 .zen-latest-card a:not(.zen-post-title-link) { position: relative; z-index: 1; }
 .zen-latest-card .zen-post-title-link::after {

@@ -89,7 +89,7 @@ with sync_playwright() as playwright:
         }''')
         assert surface['opacity'] == '1', 'Card text and links must stay fully opaque'
         if translucent:
-            assert 210 <= surface['alpha'] < 245, surface
+            assert abs(surface['alpha'] / 255 - 0.70) <= 1 / 255, surface
         else:
             assert surface['alpha'] == 255, surface
         return surface['alpha']
