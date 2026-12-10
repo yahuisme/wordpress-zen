@@ -14,7 +14,8 @@ require_once ABSPATH . 'wp-admin/includes/template.php';
 if (wp_get_environment_type() !== 'local' || wp_parse_url(home_url(), PHP_URL_HOST) !== '127.0.0.1' || get_template() !== 'zen') {
     throw new RuntimeException('Disposable local loopback Zen installation required');
 }
-if (!defined('FQDB') || realpath(FQDB) !== realpath(dirname($runtime) . '/db/zen.sqlite')) {
+$fixture_db = defined('FQDB') ? realpath(FQDB) : false;
+if (!$fixture_db || !in_array($fixture_db, array(realpath($runtime . '/db/zen.sqlite'), realpath(dirname($runtime) . '/db/zen.sqlite')), true)) {
     throw new RuntimeException('Fixture database path mismatch');
 }
 foreach (array('options.php', 'schema.php') as $file) {

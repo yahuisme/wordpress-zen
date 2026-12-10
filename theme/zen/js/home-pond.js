@@ -27,12 +27,12 @@ if (canvas && toggle && 'ResizeObserver' in window && 'IntersectionObserver' in 
             document.body.classList.remove('zen-pond-active');
             return;
         }
-        if (instance || loading || !canvas.getContext('2d')) return;
+        if (instance || loading || document.hidden || !canvas.getContext('2d')) return;
 
         loading = true;
         try {
             const { mount } = await import(canvas.dataset.engine || '../assets/js/ascii-pond/pond.js');
-            if (!canRun()) return;
+            if (!canRun() || document.hidden) return;
             // The engine measures the canvas during mount; keep it hidden until the import resolves.
             canvas.hidden = false;
             instance = mount(canvas, {
@@ -46,6 +46,9 @@ if (canvas && toggle && 'ResizeObserver' in window && 'IntersectionObserver' in 
             document.body.classList.add('zen-pond-active');
             appearance.observe(root, { attributeFilter: ['class'] });
             toggle.hidden = false;
+        } catch {
+            // If mounting fails after revealing the canvas, leave the page in its original state.
+            canvas.hidden = true;
         } finally {
             loading = false;
         }
@@ -62,6 +65,9 @@ if (canvas && toggle && 'ResizeObserver' in window && 'IntersectionObserver' in 
     });
     const start = () => {
         forcedColors.addEventListener('change', refresh);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) refresh();
+        });
         refresh();
     };
     // Do not compete with the homepage's first load for a decorative effect.

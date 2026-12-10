@@ -711,6 +711,8 @@ const zenInit = () => {
         window.addEventListener('scroll', requestScrollUIUpdate, { passive: true });
         window.addEventListener('resize', requestScrollUIUpdate);
         window.addEventListener('load', requestScrollUIUpdate, { once: true });
+        // Late media and revealed content can change the scroll range without a scroll or viewport resize.
+        if (progressBar && window.ResizeObserver) new ResizeObserver(requestScrollUIUpdate).observe(document.body);
         updateScrollUI();
         if (updateToc) requestScrollUIUpdate();
     }

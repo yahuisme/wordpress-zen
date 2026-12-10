@@ -131,6 +131,7 @@
 .zen-archive-group[open] > summary .zen-archive-expand { display: none; }
 .zen-archive-list { margin-inline-start: clamp(0px, 9vw, 8.25rem); }
 .zen-archives-directory .zen-archive-row {
+    position: relative;
     display: grid;
     grid-template-columns: clamp(5rem, 13vw, 7.5rem) minmax(0, 1fr);
     align-items: baseline;
@@ -150,6 +151,15 @@
     grid-column: 2;
     font: 500 1.125rem/1.45 var(--zen-font-heading);
     overflow-wrap: anywhere;
+}
+.zen-archive-row .zen-archive-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+.zen-archive-row .zen-archive-link:focus-visible:not([data-zen-pointer-focus])::after {
+    outline: 2px solid var(--zen-accent);
+    outline-offset: 2px;
 }
 
 /* Link rows retain their own dividers; only saved avatars are rendered. */

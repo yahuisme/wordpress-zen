@@ -737,17 +737,21 @@ function zen_directory_secondary() {
         zen_directory_check($term_reads === 0 && substr_count($html, 'class="post-password-form"') === 1 && !str_contains($html, 'Zen Active Topic') && !str_contains($html, 'ZEN_TOPICS_INTRO'), 'locked tag directory offers native password form without reading tags or exposing content');
     } finally { remove_filter('get_terms', $term_probe, 10); }
 
-    foreach (array('', 'ZEN_TOPICS_RECENT') as $query) {
+    foreach (array('', '   ', 'ZEN_TOPICS_RECENT', 'ZEN_TOPICS_NO_MATCH') as $query) {
         wp(array('s'=>$query));
-        zen_directory_check(is_search() && have_posts(), 'native search query is populated for ' . ($query === '' ? 'empty search' : $query));
+        $blank = trim($query) === '';
+        $match = $query === 'ZEN_TOPICS_RECENT';
+        zen_directory_check(is_search() && ($query === '' ? have_posts() : ($blank || (bool) have_posts() === $match)), 'native search retains its Loop: ' . json_encode($query));
         ob_start();
         try { include get_template_directory() . '/search.php'; $html = ob_get_contents(); }
         finally { ob_end_clean(); wp_reset_query(); }
         zen_directory_check((bool) preg_match('/<form[^>]+class="search-form"/', $html) && str_contains($html, 'name="s"'), 'search keeps Core GET form');
-        if ($query === '') {
-            zen_directory_check(!str_contains($html, 'zen-post-list') && !str_contains($html, 'zen-search-count'), 'blank native search hides existing Loop posts and statistics');
-        } else {
+        if ($blank) {
+            zen_directory_check(!str_contains($html, 'zen-post-list') && !str_contains($html, 'zen-search-count'), 'blank search shows only its form');
+        } elseif ($match) {
             zen_directory_check(str_contains($html, 'zen-search-count') && (bool) preg_match('/<mark[^>]*>ZEN_TOPICS_RECENT<\/mark>/', $html), 'nonblank native search retains results and title highlighting');
+        } else {
+            zen_directory_check(!str_contains($html, 'zen-search-count') && str_contains($html, '未找到相关内容'), 'no match shows a single clear recovery message');
         }
     }
 }

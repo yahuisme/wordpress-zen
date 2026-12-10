@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const main = fs.readFileSync(path.join(__dirname, '../theme/zen/js/main.js'), 'utf8');
+const homePond = fs.readFileSync(path.join(__dirname, '../theme/zen/js/home-pond.js'), 'utf8');
 const firstPaint = fs.readFileSync(path.join(__dirname, '../theme/zen/header.php'), 'utf8')
     .match(/<script\b[^>]*>([\s\S]*?)<\/script>/)[1];
 
@@ -36,6 +37,147 @@ test('back to top follows reduced-motion changes without reloading', async t => 
     motion.matches = false;
     button.click();
     assert.deepEqual(scrolls, ['smooth', 'auto', 'smooth']);
+});
+
+test('reading progress updates when late content grows without a viewport resize or scroll', async t => {
+    const frames = [];
+    const observations = new Map();
+    const window = await page(t, '<div id="reading-progress"></div><main id="main-content">Article</main>', w => {
+        Object.defineProperties(w.document.documentElement, {
+            scrollHeight: { value: 1000, writable: true }, clientHeight: { value: 400 }, scrollTop: { value: 300 },
+        });
+        w.requestAnimationFrame = callback => frames.push(callback);
+        w.ResizeObserver = class {
+            constructor(callback) { this.callback = callback; }
+            observe(element) { observations.set(element, this.callback); }
+        };
+    });
+    const { document } = window;
+    const progress = document.getElementById('reading-progress');
+    const flush = () => frames.splice(0).forEach(callback => callback());
+    window.dispatchEvent(new window.Event('load'));
+    flush();
+    assert.equal(progress.style.transform, 'scaleX(0.5)', 'initial scroll position is reflected');
+    document.documentElement.scrollHeight = 1600;
+    // An iframe or image can expand the body after load while the visitor is stationary.
+    observations.get(document.body)?.();
+    observations.get(document.body)?.();
+    const scheduledFrames = frames.length;
+    flush();
+    assert.equal(progress.style.transform, 'scaleX(0.25)', 'the bar must use the new page height');
+    assert.equal(scheduledFrames, 1, 'layout callbacks reuse the existing frame batch');
+});
+
+async function pondPage(t, { background = false, mountFails = false } = {}) {
+    const dom = new JSDOM(`<!doctype html>
+        <canvas id="zen-home-pond" hidden data-engine="/pond.js" data-density="few" data-feed="1"></canvas>
+        <button id="zen-home-pond-toggle" hidden aria-pressed="true"><i class="ph-pause"></i></button>`,
+    { url: 'https://zen.test/', runScripts: 'outside-only', pretendToBeVisual: true });
+    const { window } = dom;
+    const { document } = window;
+    t.after(() => window.close());
+    await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
+    const canvas = document.getElementById('zen-home-pond');
+    const toggle = document.getElementById('zen-home-pond-toggle');
+    const stats = { imports: [], mounts: 0, destroys: 0, themes: [] };
+    const forcedColors = new window.EventTarget();
+    forcedColors.matches = false;
+    window.matchMedia = () => forcedColors;
+    window.ResizeObserver = window.IntersectionObserver = class {};
+    canvas.getContext = () => ({});
+    Object.defineProperty(document, 'hidden', { get: () => background });
+    let loaded;
+    window.importPondEngine = url => {
+        stats.imports.push(url);
+        return new Promise(resolve => { loaded = resolve; });
+    };
+    // Substitute only module loading: jsdom has no native dynamic module loader.
+    window.eval(homePond.replace('await import(', 'await window.importPondEngine('));
+    const settle = () => new Promise(resolve => setImmediate(resolve));
+    return {
+        canvas, toggle, document, stats, settle,
+        setBackground(hidden) {
+            background = hidden;
+            document.dispatchEvent(new window.Event('visibilitychange'));
+        },
+        setForcedColors(active) {
+            forcedColors.matches = active;
+            forcedColors.dispatchEvent(new window.Event('change'));
+        },
+        resolveImport() {
+            loaded({ mount(target, { theme }) {
+                assert.equal(target, canvas);
+                assert.equal(target.hidden, false, 'mount needs a measurable canvas');
+                ++stats.mounts;
+                if (mountFails) throw new Error('Canvas engine failed');
+                stats.themes.push(theme);
+                return {
+                    destroy() { ++stats.destroys; },
+                    setTheme(light) { stats.themes.push(light ? 'light' : 'dark'); },
+                };
+            } });
+        },
+    };
+}
+
+test('the decorative pond defers import in a background tab and preserves the mounted pond on tab switches', async t => {
+    const pond = await pondPage(t, { background: true });
+    assert.deepEqual(pond.stats.imports, [], 'window load in the background does not fetch the engine');
+    assert.equal(pond.canvas.hidden, true);
+    pond.setBackground(false);
+    assert.deepEqual(pond.stats.imports, ['/pond.js']);
+    pond.resolveImport();
+    await pond.settle();
+    assert.equal(pond.toggle.hidden, false);
+    assert.equal(pond.document.body.classList.contains('zen-pond-active'), true);
+    pond.setBackground(true);
+    pond.setBackground(false);
+    assert.equal(pond.stats.imports.length, 1);
+    assert.equal(pond.stats.mounts, 1);
+    assert.equal(pond.stats.destroys, 0, 'returning to an already mounted pond must not reset its fish');
+
+    pond.toggle.click();
+    assert.equal(pond.toggle.getAttribute('aria-pressed'), 'false');
+    assert.equal(pond.canvas.hidden, true);
+    assert.equal(pond.stats.destroys, 1);
+    pond.setBackground(true);
+    pond.setBackground(false);
+    assert.equal(pond.stats.imports.length, 1, 'visibility changes must not override the visitor’s pause');
+    pond.toggle.click();
+    assert.equal(pond.toggle.getAttribute('aria-pressed'), 'true');
+    pond.resolveImport();
+    await pond.settle();
+    assert.equal(pond.stats.mounts, 2, 'explicitly resuming still recreates the pond');
+    assert.equal(pond.canvas.hidden, false);
+});
+
+test('a pond import completed in the background mounts only after the tab returns', async t => {
+    const pond = await pondPage(t);
+    assert.deepEqual(pond.stats.imports, ['/pond.js'], 'foreground load reaches the real import path');
+    pond.setBackground(true);
+    pond.resolveImport();
+    await pond.settle();
+    assert.equal(pond.stats.mounts, 0);
+    assert.equal(pond.canvas.hidden, true);
+    pond.document.documentElement.classList.add('dark');
+    pond.setBackground(false);
+    pond.resolveImport();
+    await pond.settle();
+    assert.deepEqual(pond.stats.themes, ['dark']);
+    pond.setForcedColors(true);
+    assert.equal(pond.canvas.hidden, true);
+    assert.equal(pond.stats.destroys, 1);
+    assert.equal(pond.document.body.classList.contains('zen-pond-active'), false);
+});
+
+test('a pond mount failure restores the unenhanced homepage', async t => {
+    const pond = await pondPage(t, { mountFails: true });
+    pond.resolveImport();
+    await pond.settle();
+    assert.equal(pond.stats.mounts, 1, 'the loaded module actually tried to mount');
+    assert.equal(pond.canvas.hidden, true);
+    assert.equal(pond.toggle.hidden, true);
+    assert.equal(pond.document.body.classList.contains('zen-pond-active'), false);
 });
 
 for (const listenerApi of ['addEventListener', 'addListener']) {

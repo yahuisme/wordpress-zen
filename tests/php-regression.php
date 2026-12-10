@@ -46,6 +46,7 @@ function add_action($hook, $callback, $priority = 10, $accepted_args = 1) {
 function add_filter($hook, $callback, $priority = 10, $accepted_args = 1) {
     if ($hook === 'comment_form_default_fields') $GLOBALS['zen_test_comment_fields_filter'] = $callback;
 }
+function apply_filters($hook, $value, ...$args) { return $value; }
 function remove_filter($hook, $callback, $priority = 10) {
     if ($hook === 'comment_form_default_fields') unset($GLOBALS['zen_test_comment_fields_filter']);
 }
@@ -185,7 +186,26 @@ zen_test('search keeps Unicode literal regex matches overlap precedence and quer
     zen_expect(!str_contains(zen_highlight_search_terms('term21', implode(' ', $terms)), '<mark '), 'query term limit must remain 20');
 });
 
+zen_test('search highlighting ignores non-string query terms without warnings', function () {
+    $GLOBALS['zen_test_query_vars']['search_terms'] = array('fixture', array('unexpected'), null, 0);
+    $warnings = array();
+    set_error_handler(static function ($severity, $message) use (&$warnings) {
+        $warnings[] = $message;
+        return true;
+    });
+    try {
+        $html = zen_highlight_search_title('fixture title');
+    } finally {
+        restore_error_handler();
+    }
+    zen_expect(substr_count($html, '<mark ') === 1, 'non-string search terms must not break title highlighting');
+    zen_expect(str_contains($html, '<mark class="') && str_contains($html, 'title'), 'valid string search term remains highlighted');
+    zen_expect(!$warnings, 'malformed search terms must not emit PHP warnings');
+    unset($GLOBALS['zen_test_query_vars']);
+});
+
 function get_locale() { return 'zh_CN'; }
+function get_query_var($key, $default = '') { return $GLOBALS['zen_test_query_vars'][$key] ?? $default; }
 function get_header() {}
 function get_footer() {}
 function have_posts() { return empty($GLOBALS['zen_test_loop_done']); }

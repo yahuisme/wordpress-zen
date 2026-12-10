@@ -254,8 +254,8 @@ function zen_highlight_search_title($text) {
     $terms = get_query_var('search_terms', array());
     if (!is_array($terms)) return esc_html($text);
     $prefix = apply_filters('wp_query_search_exclusion_prefix', '-');
-    if ($prefix) {
-        $terms = array_filter($terms, static fn($term) => !str_starts_with($term, $prefix));
+    if (is_string($prefix) && $prefix !== '') {
+        $terms = array_filter($terms, static fn($term) => is_string($term) && !str_starts_with($term, $prefix));
     }
     return zen_mark_search_terms($text, $terms);
 }
@@ -264,9 +264,14 @@ function zen_mark_search_terms($text, $terms) {
     $plain_text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     // Escape plain text without normalizing entity-like sequences meant to stay literal.
     $escape = static fn($part) => htmlspecialchars($part, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $terms = array_filter(array_unique($terms), function ($term) {
+    // Core normally supplies strings, but search filters can leave malformed
+    // values in the query vars. Reject nested arrays and other non-text values
+    // before string functions, sorting, or regex compilation see them.
+    $terms = array_values(array_filter((array) $terms, function ($term) {
+        if (!is_string($term)) return false;
         return trim($term) !== '' && (function_exists('mb_strlen') ? mb_strlen($term) <= 100 : strlen($term) <= 300);
-    });
+    }));
+    $terms = array_values(array_unique($terms));
     if (empty($terms)) return $escape($plain_text);
     $terms = array_slice($terms, 0, 20);
 

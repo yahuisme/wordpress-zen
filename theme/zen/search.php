@@ -1,5 +1,6 @@
 <?php
 get_header();
+global $wp_query;
 $zen_search_blank = trim(get_search_query(false)) === '';
 ?>
 <header class="zen-search-heading<?php if ($zen_search_blank) echo ' zen-search-heading--blank'; ?>">
@@ -7,8 +8,7 @@ $zen_search_blank = trim(get_search_query(false)) === '';
     <div class="zen-inline-search">
         <?php get_search_form(); ?>
     </div>
-    <?php if (!$zen_search_blank) : ?>
-        <?php global $wp_query; ?>
+    <?php if (!$zen_search_blank && $wp_query->found_posts > 0) : ?>
         <p class="zen-search-count"><?php echo esc_html(sprintf(__('找到 %d 个结果', 'zen'), $wp_query->found_posts)); ?></p>
     <?php endif; ?>
 </header>
