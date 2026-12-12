@@ -2,26 +2,13 @@
 if (!defined('ABSPATH')) exit;
 
 /** Basic metadata shared by the head description and article JSON-LD. */
-function zen_description_substr($text, $length) {
-    if (function_exists('mb_substr')) {
-        return mb_substr($text, 0, $length, 'UTF-8');
-    }
-    // Keep just the prefix, not a PHP array entry for every character of the post.
-    return preg_match('/\A.{0,' . $length . '}/us', $text, $match) ? $match[0] : substr($text, 0, $length);
-}
-
 function zen_description_text($text) {
-    $text = strip_shortcodes($text);
-    // Separate blocks even when HTML permits omitted closing tags; keep inline text intact.
-    $text = preg_replace('~</?(?:br|p|div|li|h[1-6]|blockquote|pre|tr|td|th|dt|dd)(?=[\s/>])~i', ' $0', $text);
+    $text = zen_space_excerpt_blocks(strip_shortcodes($text));
     return html_entity_decode(wp_strip_all_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 }
 
 function zen_limit_description($text) {
-    $text = trim(preg_replace('/[\s\p{Z}]+/u', ' ', $text) ?? '');
-    // The string is already plain text. wp_html_excerpt can drop a literal trailing ampersand.
-    $excerpt = zen_description_substr($text, 160);
-    return $excerpt === $text ? $text : rtrim($excerpt) . '…';
+    return zen_trim_visible_text($text, 160);
 }
 
 function zen_clean_description($text) {

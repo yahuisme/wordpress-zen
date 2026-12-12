@@ -20,14 +20,19 @@ function zen_directory_more($list_id, $batch_size, $label, $class = 'zen-directo
 
 /** Keep block boundaries and line breaks when Core removes the markup. */
 function zen_space_excerpt_blocks($text) {
-    return preg_replace('~</?(?:br|p|div|li|h[1-6]|blockquote|pre|td|th|dt|dd)(?=[\s/>])~i', ' $0', (string) $text);
+    return preg_replace('~</?(?:br|hr|p|div|li|h[1-6]|blockquote|pre|tr|td|th|dt|dd|section|article|aside|header|footer|details|summary|figure|figcaption|address|caption)(?=[\s/>])~i', ' $0', (string) $text);
 }
 
 /** Trim visible characters, keeping combining marks and emoji together. */
 function zen_trim_excerpt($text, $length, $more = '…') {
     $text = zen_space_excerpt_blocks($text);
     $text = html_entity_decode(wp_strip_all_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    $text = trim(preg_replace('/\s+/u', ' ', $text) ?? '');
+    return zen_trim_visible_text($text, $length, $more);
+}
+
+/** Input is already plain text; do not strip literal HTML examples a second time. */
+function zen_trim_visible_text($text, $length, $more = '…') {
+    $text = trim(preg_replace('/[\s\p{Z}]+/u', ' ', $text) ?? '');
     $length = max(1, min(300, (int) $length));
     return preg_match('/\A(\X{' . $length . '})\X/u', $text, $match)
         ? rtrim($match[1]) . $more
@@ -268,7 +273,7 @@ function zen_mark_search_terms($text, $terms) {
     // values in the query vars. Reject nested arrays and other non-text values
     // before string functions, sorting, or regex compilation see them.
     $terms = array_values(array_filter((array) $terms, function ($term) {
-        if (!is_string($term)) return false;
+        if (!is_string($term) || !preg_match('//u', $term)) return false;
         return trim($term) !== '' && (function_exists('mb_strlen') ? mb_strlen($term) <= 100 : strlen($term) <= 300);
     }));
     $terms = array_values(array_unique($terms));
@@ -286,17 +291,17 @@ function zen_mark_search_terms($text, $terms) {
     }, $terms);
 
     $pattern = '/(' . implode('|', $terms) . ')/iu';
-    $parts = preg_split($pattern, $plain_text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
+    $parts = preg_split($pattern, $plain_text, -1, PREG_SPLIT_DELIM_CAPTURE);
 
     if (false === $parts) {
         return $escape($plain_text);
     }
 
     $output = '';
-    foreach ($parts as $part) {
-        $is_match = (bool) preg_match($pattern, $part);
+    // Captured matches occupy odd slots, including when two matches touch.
+    foreach ($parts as $index => $part) {
         $escaped_part = $escape($part);
-        if ($is_match) {
+        if ($index % 2) {
             $output .= '<mark class="bg-yellow-200 dark:bg-yellow-800 dark:text-white rounded-sm px-0.5">' . $escaped_part . '</mark>';
         } else {
             $output .= $escaped_part;

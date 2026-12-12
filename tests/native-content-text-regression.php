@@ -92,6 +92,7 @@ try {
     foreach (array(
         array('<strong>中文摘要</strong>，手工填写。', '中文摘要，手工填…'),
         array('<strong>English excerpt</strong> manually entered.', 'English…'),
+        array('<details><summary>Ask</summary>More</details>', 'Ask More'),
         array('&lt;img src=x onerror=alert(1)&gt; 中文', '&lt;img src…'),
     ) as $case) {
         $id = content_native_post(array('post_excerpt' => $case[0]));
@@ -151,6 +152,14 @@ try {
         content_native_check(!str_contains($rendered, 'Hidden') && str_contains($rendered, 'Visible group'), 'Core test fixture hides the marked blocks');
         list($schema) = content_native_schema();
         content_native_check(zen_meta_description() === 'Before Visible group After' && $schema['description'] === zen_meta_description(), 'meta and JSON-LD exclude hidden block subtrees and keep visible order');
+        $code_block = '<!-- wp:code --><pre class="wp-block-code"><code>sample</code></pre><!-- /wp:code -->';
+        $hidden_code = '<!-- wp:group {"metadata":{"blockVisibility":false}} --><div>' . $code_block . '</div><!-- /wp:group -->';
+        foreach (array('hidden only' => $hidden_code, 'visible sibling' => $hidden_code . $code_block) as $case => $markup) {
+            content_native_query(content_native_post(array('post_content' => $markup)));
+            $visible = str_contains(do_blocks(get_post()->post_content), '<code>');
+            content_native_check($visible === ($case === 'visible sibling'), 'native code visibility control: ' . $case);
+            content_native_assets($visible, $case);
+        }
         $escaped_body = str_replace('blockVisibility', 'block\u0056isibility', $body);
         // Save as a native editor allowed to preserve the exact block comment spelling.
         $admins = get_users(array('role' => 'administrator', 'number' => 1));

@@ -473,6 +473,7 @@ const zenInit = () => {
     const backToTopBtn = document.getElementById('back-to-top');
     let scrollTicking = false;
     let updateToc;
+    let tocResized = false;
     let backToTopVisible;
 
     const updateScrollUI = () => {
@@ -681,10 +682,12 @@ const zenInit = () => {
                     if (!active || rect.top <= readingTop) active = item;
                     else break;
                 }
-                if (active === activeItem) return;
-                setTocCurrent(activeItem, false);
-                activeItem = active;
-                setTocCurrent(activeItem, true);
+                if (active !== activeItem) {
+                    setTocCurrent(activeItem, false);
+                    activeItem = active;
+                    setTocCurrent(activeItem, true);
+                } else if (!tocResized) return;
+                tocResized = false;
                 if (active?.desktopLink && tocContainer?.getClientRects().length) {
                     const bounds = tocContainer.getBoundingClientRect();
                     const rect = active.desktopLink.getBoundingClientRect();
@@ -709,7 +712,11 @@ const zenInit = () => {
 
     if (progressBar || backToTopBtn || updateToc) {
         window.addEventListener('scroll', requestScrollUIUpdate, { passive: true });
-        window.addEventListener('resize', requestScrollUIUpdate);
+        window.addEventListener('resize', () => {
+            tocResized = true;
+            if (activeModal?.container === drawerToc && tocContainer?.getClientRects().length) closeDrawer();
+            requestScrollUIUpdate();
+        });
         window.addEventListener('load', requestScrollUIUpdate, { once: true });
         // Late media and revealed content can change the scroll range without a scroll or viewport resize.
         if (progressBar && window.ResizeObserver) new ResizeObserver(requestScrollUIUpdate).observe(document.body);
@@ -767,7 +774,10 @@ const zenInit = () => {
                 drawerCloseTimer = null;
                 unlockModal();
                 if (drawerNavigationTarget) focusContentTarget(drawerNavigationTarget);
-                else restoreModalFocus(headerTocBtn, pointer && keysAtClose === modalKeySequence);
+                else {
+                    const desktop = tocContainer?.getClientRects().length && (tocNav?.querySelector('a[aria-current]') || tocNav?.querySelector('a'));
+                    restoreModalFocus(desktop || headerTocBtn, pointer && keysAtClose === modalKeySequence);
+                }
                 drawerNavigationTarget = null;
             };
             if (reduceMotionQuery?.matches) finishClose();
@@ -1083,7 +1093,7 @@ const zenInit = () => {
             }
         });
     };
-    if (!codeBlocks.length) return;
+    if (!codeBlocks.length || Number(window.zenSettings?.highlight) === 0) return;
     if (typeof hljs !== 'undefined') {
         enhanceCodeBlocks();
     } else if (document.readyState === 'loading' || (document.readyState !== 'complete' && document.getElementById('highlight-js-js'))) {

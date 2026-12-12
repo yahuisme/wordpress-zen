@@ -117,6 +117,8 @@ function seo_check($condition, $message) {
     }
 }
 
+require ABSPATH . 'inc/template-tags.php';
+
 // Constants cannot be undefined: each simulated plugin gets a fresh PHP process.
 if (isset($argv[1])) {
     define($argv[1], 'test-version');
@@ -159,6 +161,8 @@ seo_check('First paragraph. Second paragraph. Literal &copy;' === seo_meta($outp
 seo_check(seo_meta($output) === (seo_schema($output)['description'] ?? null), 'literal entity-like text matches HTML metadata and JSON-LD');
 foreach (array(
     '<p>First<p>Second</p>' => 'First Second',
+    '<section>First</section><section>Second</section>' => 'First Second',
+    '<details><summary>Topic</summary>Answer</details><figure>Image<figcaption>Caption</figcaption></figure>' => 'Topic Answer Image Caption',
     '<ul><li>first<li>second</ul>' => 'first second',
     '<table><tr><td>First</td><td>Second</td></tr></table>' => 'First Second',
     '<dl><dt>Term<dd>Meaning</dl>' => 'Term Meaning',
@@ -190,6 +194,12 @@ seo_context('post', array('excerpt' => '', 'content' => ' [sample]hidden[/sample
 $output = seo_output();
 seo_check(null === seo_meta($output), 'empty descriptions do not emit a meta tag');
 seo_check(!array_key_exists('description', seo_schema($output) ?? array()), 'empty schema description omitted');
+foreach (array("e\u{0301}", '👩‍💻') as $cluster) {
+    $prefix = str_repeat('文', 159) . $cluster;
+    seo_context('post', array('excerpt' => $prefix . '继续'));
+    $output = seo_output();
+    seo_check($prefix . '…' === seo_meta($output) && seo_meta($output) === seo_schema($output)['description'], 'description preserves the final grapheme in both formats');
+}
 seo_context('post', array('excerpt' => str_repeat('文', 170)));
 seo_check(str_repeat('文', 160) . '…' === seo_meta(seo_output()), 'description length remains bounded in Unicode characters');
 

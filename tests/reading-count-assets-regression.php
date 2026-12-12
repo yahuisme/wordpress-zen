@@ -11,6 +11,7 @@ function get_template_directory() { return ABSPATH; }
 function get_template_directory_uri() { return 'https://zen.test/themes/zen'; }
 function is_singular($type = '') { return $GLOBALS['singular']; }
 function is_preview() { return $GLOBALS['preview']; }
+function is_user_logged_in() { return $GLOBALS['logged_in'] ?? false; }
 function is_feed() { return false; }
 function get_queried_object() { return $GLOBALS['post']; }
 function get_post() { return null; }
@@ -47,5 +48,10 @@ foreach (array(
     if ($expected) {
         check($localized['zen-reading-count'] === array('zenReadingCount', array('ajax_url' => admin_url('admin-ajax.php'), 'enabled' => 1)), 'cache-safe public AJAX config');
         check($scripts['zen-reading-count'][3]['strategy'] === 'defer', 'counter remains non-blocking');
+        $logged_in = true;
+        $scripts = $localized = array();
+        zen_scripts();
+        check(zen_show_reading_count() && !isset($scripts['zen-reading-count']) && !isset($localized['zen-reading-count']), 'logged-in readers see the server count without an AJAX request');
+        $logged_in = false;
     }
 }

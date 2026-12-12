@@ -186,8 +186,8 @@ zen_test('search keeps Unicode literal regex matches overlap precedence and quer
     zen_expect(!str_contains(zen_highlight_search_terms('term21', implode(' ', $terms)), '<mark '), 'query term limit must remain 20');
 });
 
-zen_test('search highlighting ignores non-string query terms without warnings', function () {
-    $GLOBALS['zen_test_query_vars']['search_terms'] = array('fixture', array('unexpected'), null, 0);
+zen_test('search highlighting ignores malformed query terms without warnings', function () {
+    $GLOBALS['zen_test_query_vars']['search_terms'] = array('fixture', array('unexpected'), null, 0, "\xFF");
     $warnings = array();
     set_error_handler(static function ($severity, $message) use (&$warnings) {
         $warnings[] = $message;
@@ -198,7 +198,7 @@ zen_test('search highlighting ignores non-string query terms without warnings', 
     } finally {
         restore_error_handler();
     }
-    zen_expect(substr_count($html, '<mark ') === 1, 'non-string search terms must not break title highlighting');
+    zen_expect(substr_count($html, '<mark ') === 1, 'malformed search terms must not break title highlighting');
     zen_expect(str_contains($html, '<mark class="') && str_contains($html, 'title'), 'valid string search term remains highlighted');
     zen_expect(!$warnings, 'malformed search terms must not emit PHP warnings');
     unset($GLOBALS['zen_test_query_vars']);

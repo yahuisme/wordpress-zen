@@ -47,9 +47,8 @@ get_header(null, array('zen_show_toc' => $zen_show_toc));
     <?php if (!$zen_locked && zen_get_option('zen_show_featured_image') && has_post_thumbnail()) : ?>
     <div class="zen-featured-media">
         <?php
-        $zen_reading_width = max(600, min(960, (int) zen_get_option('zen_reading_width')));
-        $zen_site_width = 1000;
-        $zen_featured_sizes = '(max-width: 639.98px) min(calc(100vw - 56px), ' . min($zen_reading_width, $zen_site_width - 56) . 'px), min(calc(100vw - 64px), ' . min($zen_reading_width, $zen_site_width - 64) . 'px)';
+        $zen_reading_width = zen_reading_width();
+        $zen_featured_sizes = '(max-width: 639.98px) min(calc(100vw - 56px), ' . $zen_reading_width . 'px), min(calc(100vw - 64px), ' . $zen_reading_width . 'px)';
         the_post_thumbnail('large', array('class' => 'zen-featured-image', 'sizes' => $zen_featured_sizes));
         ?>
     </div>

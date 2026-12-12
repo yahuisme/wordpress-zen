@@ -41,7 +41,7 @@ if (canvas && toggle && 'ResizeObserver' in window && 'IntersectionObserver' in 
                 palette: { light: { page: light, bg: light }, dark: { page: dark, bg: dark } },
                 feed: canvas.dataset.feed === '1',
                 avoid: '.zen-masthead, .zen-index-heading, .zen-latest-label, .zen-post-title, .zen-post-meta, .zen-post-excerpt, .zen-article-header, .entry-content, .zen-site-footer > div',
-                ignore: 'a, button, input, textarea, select, label, summary, img, picture, audio, video, iframe, [role="button"], [contenteditable], [data-pond-ignore], .zen-site-header, #wpadminbar, #search-modal, #lightbox, [role="dialog"]',
+                ignore: 'a, button, input, textarea, select, label, summary, img, picture, audio, video, iframe, .zen-audio-player, [role="slider"], [role="button"], [contenteditable], [data-pond-ignore], .zen-site-header, #wpadminbar, #search-modal, #lightbox, [role="dialog"]',
             });
             document.body.classList.add('zen-pond-active');
             appearance.observe(root, { attributeFilter: ['class'] });

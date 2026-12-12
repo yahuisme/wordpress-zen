@@ -128,6 +128,13 @@ function zen_settings_notice_key($submission) {
     return 'zen_save_' . get_current_user_id() . '_' . $submission;
 }
 
+/** Detect stale forms without storing a second copy of settings or exposing restricted code. */
+function zen_settings_revision() {
+    $fields = zen_get_option_defaults();
+    if (!current_user_can('unfiltered_html')) $fields = array_diff_key($fields, zen_code_fields());
+    return hash('sha256', serialize(array_map('get_option', array_keys($fields))));
+}
+
 /** Keep Core's capability, nonce and save flow; verify the values it attempted to save. */
 function zen_prepare_settings_save($allowed) {
     global $action, $option_page;
@@ -139,7 +146,10 @@ function zen_prepare_settings_save($allowed) {
     $zen_options = zen_get_option_defaults();
     $code_fields = zen_code_fields();
     $submitted = array_intersect_key($zen_options, $_POST);
-    if (!current_user_can('unfiltered_html')) {
+    if (isset($_POST['zen_revision']) && $_POST['zen_revision'] !== zen_settings_revision()) {
+        $submitted = array();
+        add_settings_error('zen_options', 'zen_conflict', __('设置已在其他页面更改，本次未保存。请核对当前设置后重试。', 'zen'));
+    } elseif (!current_user_can('unfiltered_html')) {
         $submitted = array_diff_key($submitted, $code_fields);
     }
     $omitted = array_keys(array_diff_key($zen_options, $submitted));
@@ -411,11 +421,11 @@ function zen_sanitize_site_start_date($value) {
     if (is_string($value)) {
         $value = trim($value);
         if ($value === '' || (preg_match('/\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/', $value, $date)
-            && checkdate((int) $date[2], (int) $date[3], (int) $date[1]))) {
+            && checkdate((int) $date[2], (int) $date[3], (int) $date[1]) && $value <= current_time('Y-m-d'))) {
             return $value;
         }
     }
-    add_settings_error('zen_site_start_date', 'zen_site_start_date_invalid', __('请输入有效日期（YYYY-MM-DD）；已保留上次保存值。', 'zen'));
+    add_settings_error('zen_site_start_date', 'zen_site_start_date_invalid', __('请输入不晚于今天的有效日期（YYYY-MM-DD）；已保留上次保存值。', 'zen'));
     return get_option('zen_site_start_date');
 }
 
@@ -601,6 +611,7 @@ function zen_options_page_html() {
         return;
     }
     $reading_width = zen_get_option('zen_reading_width');
+    $pond_density = zen_get_option('zen_pond_density');
     $theme_mode = zen_get_option('zen_theme_mode_default');
     $list_style = zen_get_option('zen_list_style');
     $license = zen_get_option('zen_copyright_license');
@@ -623,6 +634,7 @@ function zen_options_page_html() {
         <?php endif; ?>
         <form method="post" action="options.php" id="zen-options-form">
             <?php settings_fields('zen_options'); ?>
+            <input type="hidden" name="zen_revision" value="<?php echo esc_attr(zen_settings_revision()); ?>">
             <?php if ('1' === $reset) : ?>
                 <div class="notice notice-success is-dismissible"><p><?php esc_html_e('Zen 设置已恢复默认值。', 'zen'); ?></p></div>
             <?php elseif ('partial' === $reset) : ?>
@@ -659,7 +671,7 @@ function zen_options_page_html() {
                                     </select>
                                 </span>
                                 <input type="number" name="zen_reading_width" id="zen_reading_width" value="<?php echo esc_attr($reading_width); ?>" min="600" max="960" step="1" required class="small-text"<?php zen_option_description('zen_reading_width', $errors, 'zen-reading-width-help'); ?>> px
-                                <p class="description" id="zen-reading-width-help"><?php printf(esc_html__('可设为 600–960px，默认 %dpx', 'zen'), zen_get_option_defaults()['zen_reading_width']); ?></p>
+                                <p class="description" id="zen-reading-width-help"><?php printf(esc_html__('可设为 600–960px，默认 %dpx，扣除页面留白后最宽 936px', 'zen'), zen_get_option_defaults()['zen_reading_width']); ?></p>
                                 <?php zen_option_error('zen_reading_width', $errors); ?>
                             </td>
                         </tr>
@@ -676,7 +688,7 @@ function zen_options_page_html() {
                     <tr><th scope="row"><label for="zen_pond_density"><?php echo esc_html($labels['zen_pond_density']); ?></label></th>
                         <td><select name="zen_pond_density" id="zen_pond_density"<?php zen_option_description('zen_pond_density', $errors); ?>>
                             <?php foreach (zen_pond_density_choices() as $value => $label) : ?>
-                                <option value="<?php echo esc_attr($value); ?>" <?php selected(zen_get_option('zen_pond_density'), $value); ?>><?php echo esc_html($label); ?></option>
+                                <option value="<?php echo esc_attr($value); ?>" <?php selected($pond_density, $value); ?>><?php echo esc_html($label); ?></option>
                             <?php endforeach; ?>
                         </select><?php zen_option_error('zen_pond_density', $errors); ?></td></tr>
                     <?php zen_checkbox_field('zen_pond_feed', $labels['zen_pond_feed'], __('允许访客点击空白水面撒鱼食', 'zen'), $errors); ?>
@@ -731,7 +743,7 @@ function zen_options_page_html() {
                         <p class="description" id="zen-footer-text-help"><?php esc_html_e('支持安全 HTML，留空不显示', 'zen'); ?></p><?php zen_option_error('zen_footer_text', $errors); ?></td></tr>
                     <tr><th scope="row"><label for="zen_site_start_date"><?php echo esc_html($labels['zen_site_start_date']); ?></label></th>
                         <td><input type="text" name="zen_site_start_date" id="zen_site_start_date" value="<?php echo esc_attr(zen_get_option('zen_site_start_date')); ?>" placeholder="<?php echo esc_attr(__('例如：2022-07-01', 'zen')); ?>" class="regular-text" pattern="\d{4}-\d{2}-\d{2}" autocomplete="off"<?php zen_option_description('zen_site_start_date', $errors, 'zen-start-date-help'); ?>>
-                        <p class="description" id="zen-start-date-help"><?php esc_html_e('填写 YYYY-MM-DD，留空按首篇公开文章计算', 'zen'); ?></p><?php zen_option_error('zen_site_start_date', $errors); ?></td></tr>
+                        <p class="description" id="zen-start-date-help"><?php esc_html_e('填写 YYYY-MM-DD，不晚于今天，留空按首篇公开文章计算', 'zen'); ?></p><?php zen_option_error('zen_site_start_date', $errors); ?></td></tr>
                     <?php zen_checkbox_field('zen_show_footer_rss', $labels['zen_show_footer_rss'], __('在页脚菜单中补充 RSS 订阅链接', 'zen'), $errors); ?>
                 </table></div>
             </details>

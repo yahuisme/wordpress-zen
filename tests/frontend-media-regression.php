@@ -5,6 +5,8 @@ set_error_handler(function ($severity, $message, $file, $line) {
     throw new ErrorException($message, 0, $severity, $file, $line);
 });
 function add_action(...$args) {}
+function add_filter(...$args) {}
+require ABSPATH . 'inc/enqueue.php';
 function get_option($key, $default = false) {
     if ($key === 'zen_content_width') $GLOBALS['content_width_reads']++;
     return $GLOBALS['saved_options'][$key] ?? $default;
@@ -57,11 +59,11 @@ if ($section === 'all' || $section === 'image') {
             array(array(), 800, 800),
             array(array('zen_reading_width' => 600), 600, 600),
             array(array('zen_reading_width' => '731'), 731, 731),
-            array(array('zen_reading_width' => 960, 'zen_content_width' => 1920), 944, 936),
-            array(array('zen_reading_width' => 960, 'zen_content_width' => 900), 944, 936),
-            array(array('zen_reading_width' => 960, 'zen_content_width' => 600), 944, 936),
+            array(array('zen_reading_width' => 960, 'zen_content_width' => 1920), 936, 936),
+            array(array('zen_reading_width' => 960, 'zen_content_width' => 900), 936, 936),
+            array(array('zen_reading_width' => 960, 'zen_content_width' => 600), 936, 936),
             array(array('zen_reading_width' => 10, 'zen_content_width' => 5000), 600, 600),
-            array(array('zen_reading_width' => 5000, 'zen_content_width' => 5000), 944, 936),
+            array(array('zen_reading_width' => 5000, 'zen_content_width' => 5000), 936, 936),
         ) as $case) {
             list($options, $mobile_cap, $desktop_cap) = $case;
             $calls = render_single($options);

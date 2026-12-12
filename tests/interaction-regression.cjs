@@ -738,6 +738,34 @@ for (const dismiss of ['Escape', 'close button', 'backdrop']) {
     });
 }
 
+test('desktop resize closes the drawer and reveals the unchanged current section', async t => {
+    const { document, window, flush } = await page(t, `
+        <button id="header-toc-btn">Directory</button>
+        <aside id="toc-container"><nav id="toc-nav"></nav></aside>
+        <article id="post-content"><h2>One</h2><h2>Two</h2></article>
+        <div id="toc-overlay" class="hidden opacity-0"></div>
+        <aside id="drawer-toc" inert><button id="drawer-toc-close">Close</button><nav id="drawer-toc-nav"></nav></aside>`, win => {
+        win.document.querySelectorAll('h2').forEach((heading, index) => {
+            heading.getClientRects = () => [new win.DOMRect(0, index * 100 - 80, 100, 30)];
+        });
+    });
+    flush();
+    const trigger = document.getElementById('header-toc-btn');
+    trigger.click(); flush();
+    const sidebar = document.getElementById('toc-container');
+    const link = sidebar.querySelector('a[aria-current]');
+    assert.equal(link.textContent, 'Two');
+    sidebar.getClientRects = () => [new window.DOMRect(0, 0, 200, 150)];
+    sidebar.getBoundingClientRect = () => sidebar.getClientRects()[0];
+    link.getBoundingClientRect = () => new window.DOMRect(0, 250, 100, 20);
+    trigger.style.display = 'none';
+    window.dispatchEvent(new window.Event('resize')); flush(); flush();
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+    assert.ok(sidebar.scrollTop > 0);
+    assert.equal(document.activeElement, link);
+    assert.ok(document.getElementById('drawer-toc').hasAttribute('inert'));
+});
+
 test('drawer dismissal can return focus after its trigger disappears at a wider breakpoint', async t => {
     const { document, press, flush } = await page(t, `${searchMarkup}
         <button id="header-toc-btn">Directory</button>

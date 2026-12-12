@@ -162,7 +162,7 @@ test('a native preset selection snapshots the form only after applying the width
     const help = dom.window.document.getElementById(preset.getAttribute('aria-describedby'));
     assert.equal(preset.getAttribute('aria-label'), '选择正文宽度');
     assert.equal(preset.closest('td').querySelector('label[for="zen_reading_width_preset"]'), null);
-    assert.equal(help.textContent, '可设为 600–960px，默认 800px');
+    assert.equal(help.textContent, '可设为 600–960px，默认 800px，扣除页面留白后最宽 936px');
     const next = Array.from(preset.options).find(option => option.value !== preset.value && option.value !== 'custom').value;
     snapshots.length = 0;
     edit(dom, preset.id, next, 'input');

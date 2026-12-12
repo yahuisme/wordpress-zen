@@ -37,6 +37,7 @@ function wp_kses_post($text) {
     return $text;
 }
 function absint($value) { return abs((int) $value); }
+function current_time($format) { return '2026-01-01'; }
 function get_settings_errors() { return $GLOBALS['wp_settings_errors'] ?? array(); }
 function settings_errors() {}
 function settings_fields($group) { echo '<input type="hidden" name="option_page" value="' . $group . '">'; wp_nonce_field($group . '-options'); }
@@ -352,6 +353,8 @@ test('impossible calendar dates retain the prior value, including year zero', fu
     $GLOBALS['options']['zen_site_start_date'] = '2020-01-01';
     expect(zen_sanitize_site_start_date('0000-01-01') === '2020-01-01', 'year zero is not a valid calendar start date');
     expect(zen_sanitize_site_start_date('2024-02-29') === '2024-02-29', 'valid leap date rejected');
+    expect(zen_sanitize_site_start_date('2026-01-01') === '2026-01-01', 'today must be accepted');
+    expect(zen_sanitize_site_start_date('2026-01-02') === '2020-01-01', 'future site date must retain the saved date');
     expect(zen_sanitize_site_start_date('<b>2024-02-29</b>') === '2020-01-01', 'markup is not a valid date submission');
     expect(zen_sanitize_site_start_date('<b></b>') === '2020-01-01', 'malformed date must not clear the saved date');
     $GLOBALS['options'] = array();

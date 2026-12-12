@@ -50,7 +50,7 @@ test('critical UI is synchronous in the footer before an independent async highl
     assert.ok(Object.keys(scripts).indexOf('zen-main') < Object.keys(scripts).indexOf('highlight-js'));
 });
 
-async function footerPage(t, withCode = true) {
+async function footerPage(t, withCode = true, highlightFlag) {
     const dom = new JSDOM(`<!doctype html>
         <button id="search-toggle" aria-expanded="false">Search</button>
         <div id="search-modal" class="hidden"><button id="search-close">Close</button><input id="search-input"></div>
@@ -79,9 +79,22 @@ async function footerPage(t, withCode = true) {
         if (options === true) highlightListeners.delete(type);
         return remove(type, callback, options);
     };
+    if (highlightFlag !== undefined) {
+        window.zenSettings = { highlight: highlightFlag };
+        window.eval(highlight);
+    }
     window.eval(main);
     return { window, document, copied, highlightListeners };
 }
+
+test('an external highlighter cannot override a disabled setting or disable copy', async t => {
+    for (const flag of ['1', '0']) {
+        const { document, copied } = await footerPage(t, true, flag);
+        assert.equal(document.querySelector('code').hasAttribute('data-highlighted'), flag === '1');
+        document.querySelector('.zen-code-copy').click(); await Promise.resolve();
+        assert.deepEqual(copied, ['const answer = 42;']);
+    }
+});
 
 test('footer UI and copy work before DOMContentLoaded while the highlighter is unavailable', async t => {
     const { window, document, copied } = await footerPage(t);

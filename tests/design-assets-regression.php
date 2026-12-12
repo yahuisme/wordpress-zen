@@ -40,6 +40,14 @@ zen_scripts();
 verify(isset($GLOBALS['styles']['zen-reading-style']), 'shared reading stylesheet enqueued');
 $css = implode('', array_merge(...array_values($GLOBALS['inline'])));
 verify(str_contains($css, '--zen-reading-width:720px'), 'reading width independent from site width');
+foreach (array(936, 937, 960) as $width) {
+    $GLOBALS['options']['zen_reading_width'] = $width;
+    $GLOBALS['inline'] = array();
+    zen_scripts();
+    verify(str_contains(zen_editor_settings(array())['styles'][0]['css'], '--zen-reading-width:936px')
+        && str_contains($GLOBALS['inline']['zen-layout-style'][0], 'min-width:1496px'), 'editor and TOC follow the effective width at ' . $width);
+}
+$GLOBALS['options']['zen_reading_width'] = 720;
 verify(str_contains($css, '--zen-content-width:1000px'), 'site width is fixed at 1000px independently of the legacy row');
 foreach (array(600, 900, 1920, 0, '') as $legacy) {
     $GLOBALS['options']['zen_content_width'] = $legacy;

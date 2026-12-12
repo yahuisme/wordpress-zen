@@ -12,7 +12,8 @@ function zen_reference_font_styles() {
 }
 
 function zen_reading_width() {
-    return max(600, min(960, (int) zen_get_option('zen_reading_width')));
+    // The 1000px site container includes 32px padding on each side.
+    return max(600, min(936, (int) zen_get_option('zen_reading_width')));
 }
 
 function zen_design_variables($reading) {
@@ -25,15 +26,17 @@ function zen_scripts() {
     wp_enqueue_style('phosphor-icons', $uri . '/assets/css/phosphor-icons.css', array(), filemtime($dir . '/assets/css/phosphor-icons.css'));
     // Basic controls bind as soon as footer markup exists, independently of optional scripts.
     wp_enqueue_script('zen-main', $uri . '/js/main.js', array(), filemtime($dir . '/js/main.js'), array('in_footer' => true));
-    if (is_singular() && zen_get_option('zen_show_highlight') && zen_has_code_blocks()) {
+    $highlight = is_singular() && zen_get_option('zen_show_highlight');
+    if ($highlight && zen_has_code_blocks()) {
         wp_enqueue_style('highlight-css', $uri . '/assets/css/github-dark.min.css', array(), filemtime($dir . '/assets/css/github-dark.min.css'));
         wp_enqueue_script('highlight-js', $uri . '/assets/js/highlight.min.js', array(), filemtime($dir . '/assets/js/highlight.min.js'), array('in_footer' => true, 'strategy' => 'async'));
     }
     wp_localize_script('zen-main', 'zenSettings', array(
         'theme_mode_default' => zen_get_option('zen_theme_mode_default'),
         'search_shortcut' => (int) zen_get_option('zen_show_search_shortcut'),
+        'highlight' => (int) $highlight,
     ));
-    if (zen_show_reading_count()) {
+    if (zen_show_reading_count() && !is_user_logged_in()) {
         wp_enqueue_script('zen-reading-count', $uri . '/js/reading-count.js', array(), filemtime($dir . '/js/reading-count.js'), array('in_footer' => true, 'strategy' => 'defer'));
         wp_localize_script('zen-reading-count', 'zenReadingCount', array(
             'ajax_url' => admin_url('admin-ajax.php'),
@@ -138,21 +141,23 @@ function zen_has_code_blocks() {
     if (!$post || post_password_required($post)) {
         return false;
     }
+    $supports_visibility = function_exists('wp_render_block_visibility_support');
     $pending = array($post->post_content);
     $seen_refs = array();
     $is_root = true;
     while ($pending) {
         $content = array_pop($pending);
-        if (has_block('core/code', $content) || zen_has_preformatted_code($content)) {
-            return true;
-        }
-        if (!has_block('core/block', $content)) {
-            continue;
-        }
+        $has_code = has_block('core/code', $content) || zen_has_preformatted_code($content);
+        // Only Core versions with block visibility can hide saved code or references.
+        // Without a JSON object there are no saved attributes, even with escaped keys.
+        if ($has_code && (!$supports_visibility || !str_contains($content, '{') || !has_blocks($content))) return true;
+        if (!$has_code && !has_block('core/block', $content)) continue;
         $blocks = $is_root ? zen_parse_block_root($content, 'highlight') : parse_blocks($content);
         $is_root = false;
         while ($blocks) {
             $block = array_pop($blocks);
+            if ($supports_visibility && false === ($block['attrs']['metadata']['blockVisibility'] ?? null)) continue;
+            if ($has_code && ('core/code' === $block['blockName'] || zen_has_preformatted_code($block['innerHTML']))) return true;
             foreach ($block['innerBlocks'] as $inner_block) {
                 $blocks[] = $inner_block;
             }

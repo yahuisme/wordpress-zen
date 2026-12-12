@@ -105,7 +105,8 @@ async function pondPage(t, { background = false, mountFails = false } = {}) {
             forcedColors.dispatchEvent(new window.Event('change'));
         },
         resolveImport() {
-            loaded({ mount(target, { theme }) {
+            loaded({ mount(target, { theme, ignore }) {
+                stats.ignore = ignore;
                 assert.equal(target, canvas);
                 assert.equal(target.hidden, false, 'mount needs a measurable canvas');
                 ++stats.mounts;
@@ -119,6 +120,14 @@ async function pondPage(t, { background = false, mountFails = false } = {}) {
         },
     };
 }
+
+test('audio seeking does not feed the decorative pond', async t => {
+    const pond = await pondPage(t);
+    pond.resolveImport(); await pond.settle();
+    const seek = pond.document.createElement('div');
+    seek.setAttribute('role', 'slider');
+    assert.ok(seek.matches(pond.stats.ignore));
+});
 
 test('the decorative pond defers import in a background tab and preserves the mounted pond on tab switches', async t => {
     const pond = await pondPage(t, { background: true });

@@ -217,11 +217,22 @@ with sync_playwright() as p:
     assert option('zen_code_head').replace('\r\n', '\n') == values['head']
     record('disabled personal syntax highlighting retains plain editable controls and Command S save')
 
+    stale = page.locator('#zen-options-form').evaluate('e=>Object.fromEntries(new FormData(e))')
+    page.locator('#zen-code > summary').click()
+    page.locator('#zen_code_head').fill('')
+    save()
+    assert option('zen_code_head') == ''
+    stale['zen_reading_width'] = '735'
+    response = context.request.post(origin + '/wp-admin/options.php', form=stale)
+    assert response.ok and '设置已在其他页面更改' in response.text()
+    assert option('zen_code_head') == '' and int(option('zen_reading_width')) == 800
+    record('a stale form cannot restore removed code or overwrite other settings')
+
     assert not errors and not dialogs, (errors, dialogs)
     processes = browser.new_browser_cdp_session().send('SystemInfo.getProcessInfo')['processInfo']
     assert processes and all(Path(f'/proc/{x["id"]}/cgroup').read_text() == group for x in processes)
     browser.close()
 
 (fixture / 'evidence/admin-usability.json').write_text(json.dumps(rows, ensure_ascii=False, indent=2))
-assert len(rows) == 8
-print('NATIVE_ADMIN_USABILITY_COMPLETE: 8 scenarios; no unexpected script errors or dialogs')
+assert len(rows) == 9
+print('NATIVE_ADMIN_USABILITY_COMPLETE: 9 scenarios; no unexpected script errors or dialogs')
