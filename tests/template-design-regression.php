@@ -700,7 +700,10 @@ test('tags and friend links only offer more when the list exceeds twenty entries
     }
     unset($GLOBALS['directory_tags'], $GLOBALS['bookmarks']);
 });
-function get_transient($key) { return $GLOBALS['transients'][$key] ?? false; }
+function get_transient($key) {
+    if ($key === zen_uptime_cache_key()) return array('year' => '2020', 'days' => 2200);
+    return $GLOBALS['transients'][$key] ?? false;
+}
 function get_post_field($field, $id, $context) { return ''; }
 test('archive directory has one open disclosure per year and static month headings', function () {
     $GLOBALS['transients'][zen_archive_cache_key()] = array(

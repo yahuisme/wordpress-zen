@@ -107,6 +107,7 @@ try {
     content_native_check(str_contains($title, '&#038;') || str_contains($title, '&amp;'), 'native title filter supplies HTML entities');
     content_native_check($schema['headline'] === html_entity_decode(wp_strip_all_tags($title), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 'native title becomes plain JSON-LD headline');
     content_native_check(get_the_title() === $title, 'JSON boundary cleanup does not alter public title filters');
+    content_native_check(($schema['inLanguage'] ?? null) === get_bloginfo('language'), 'article language follows the native document language');
     $paged_id = content_native_post(array('post_content' => '<p>First page.</p><!--nextpage--><p>Second page.</p>'));
     content_native_query($paged_id);
     set_query_var('page', 2);
@@ -219,6 +220,18 @@ try {
     $pattern_markup = '<p>Before</p><!-- wp:block {"ref":' . $nested_pattern . '} /-->'
         . '<!-- wp:block {"ref":' . $draft_pattern . '} /--><!-- wp:block {"ref":' . $protected_pattern . '} /--><p>After</p>';
     content_native_query(content_native_post(array('post_content' => $pattern_markup)));
+    $before_parse = did_filter('block_parser_class');
+    $detected = zen_has_code_blocks();
+    $detector_parses = did_filter('block_parser_class') - $before_parse;
+    $before_parse = did_filter('block_parser_class');
+    $summary = zen_meta_description();
+    $summary_parses = did_filter('block_parser_class') - $before_parse;
+    $before_parse = did_filter('block_parser_class');
+    $minutes = zen_get_reading_time();
+    $reading_parses = did_filter('block_parser_class') - $before_parse;
+    content_native_check($summary === 'Before Synced text After' && $minutes === 1 && !$detected
+        && $detector_parses === 2 && $summary_parses === 2 && $reading_parses === 2,
+        "highlight, description and reading share the root but re-read patterns ($detector_parses + $summary_parses + $reading_parses parses)");
     $rendered = do_blocks($pattern_markup);
     content_native_check(str_contains($rendered, 'Synced text') && !str_contains($rendered, 'Draft pattern') && !str_contains($rendered, 'Protected pattern'), 'Core renders published nested synced text but not draft/protected patterns');
     list($schema) = content_native_schema();

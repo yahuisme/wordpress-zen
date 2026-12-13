@@ -110,7 +110,9 @@ function zen_meta_description() {
                 $content = $post->post_content;
                 $supports_visibility = function_exists('wp_render_block_visibility_support');
                 if (str_contains($content, '<!--') && ($supports_visibility || has_block('core/block', $content))) {
-                    $content = zen_description_block_markup($content, $supports_visibility);
+                    $blocks = is_singular('post') && zen_get_option('zen_show_reading_time')
+                        ? zen_parse_block_root($content, 'description') : parse_blocks($content);
+                    $content = zen_reading_block_text($blocks);
                 }
                 $description = zen_clean_description($content);
             }
@@ -195,6 +197,7 @@ function zen_json_ld() {
             '@context' => 'https://schema.org',
             '@type' => 'BlogPosting',
             'headline' => $headline !== '' ? $headline : __('无标题', 'zen'),
+            'inLanguage' => get_bloginfo('language'),
             'datePublished' => get_the_date('c', $post),
             'dateModified' => get_the_modified_date('c', $post),
             'mainEntityOfPage' => array(

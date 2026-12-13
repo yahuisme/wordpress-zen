@@ -733,6 +733,7 @@ body #drawer-toc.zen-modal-layer { z-index: 100001; }
     scroll-margin-top: 144px;
 }
 /* Build the offset from the same sticky header and toolbar values as the header. */
+.entry-content :where([id], a[name]),
 #respond,
 .comment-list :is(li[id^="comment-"], article[id^="div-comment-"]),
 #zen-notes-entries :is(li[id^="comment-"], article[id^="div-comment-"]) {

@@ -502,12 +502,9 @@ function zen_get_site_uptime() {
         $start_date_str = zen_get_option('zen_site_start_date');
         $start_timestamp = null;
 
-        $timezone = function_exists('wp_timezone') ? wp_timezone() : new DateTimeZone('UTC');
-        if (!empty($start_date_str) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $start_date_str)) {
-            $start_date = DateTimeImmutable::createFromFormat('!Y-m-d', $start_date_str, $timezone);
-            if ($start_date && $start_date->format('Y-m-d') === $start_date_str) {
-                $start_timestamp = $start_date->getTimestamp();
-            }
+        $timezone = wp_timezone();
+        if (zen_valid_site_start_date($start_date_str)) {
+            $start_timestamp = DateTimeImmutable::createFromFormat('!Y-m-d', $start_date_str, $timezone)->getTimestamp();
         } else {
             $first_posts = get_posts(array(
                 'numberposts' => 1,

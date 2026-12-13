@@ -812,6 +812,12 @@ try {
         $open = zen_directory_post(array('post_date'=>'1902-01-02 00:00:00', 'post_date_gmt'=>'1902-01-02 00:00:00'));
         $locked = zen_directory_post(array('post_date'=>'1901-01-02 00:00:00', 'post_date_gmt'=>'1901-01-02 00:00:00', 'post_password'=>'fixture-lock'));
         zen_directory_check(zen_get_site_uptime()['year'] === '1902', 'uptime skips an older password-protected article');
+        foreach (array('0000-01-01', '2020-02-31', '9999-12-31') as $invalid) {
+            zen_directory_option('zen_site_start_date', $invalid);
+            zen_directory_check(get_option('zen_site_start_date') === $invalid && zen_get_site_uptime()['year'] === '1902', "invalid legacy date $invalid falls back without rewriting settings");
+        }
+        zen_directory_option('zen_site_start_date', '');
+        zen_get_site_uptime();
         wp_update_post(array('ID'=>$locked, 'post_password'=>'new-lock'));
         zen_directory_check(is_array(get_transient(zen_uptime_cache_key())), 'changing a nonempty password preserves the uptime cache');
         wp_update_post(array('ID'=>$locked, 'post_password'=>''));

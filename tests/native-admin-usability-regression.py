@@ -125,7 +125,8 @@ with sync_playwright() as p:
         assert editor.evaluate('e=>e.CodeMirror.getOption("mode")') == 'htmlmixed'
         assert editor.evaluate('e=>e.CodeMirror.getOption("lineWrapping")') is True
         assert editor.evaluate('e=>e.CodeMirror.getOption("lint")') is False
-        editor.evaluate('e=>e.CodeMirror.focus()')
+        page.locator(f'label[for=zen_code_{position}]').click()
+        assert editor.evaluate('e=>e.CodeMirror.hasFocus()'), 'The visible field label must focus the active code editor'
         page.keyboard.press('Control+a')
         # CDP insertText sends one text event; a contenteditable can strip LF in
         # that event. Paste the full snippet the way an administrator would.

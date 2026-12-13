@@ -417,14 +417,14 @@ function zen_sanitize_copyright_license($value) {
     return zen_sanitize_choice($value, 'zen_copyright_license', array_keys(zen_copyright_licenses()));
 }
 
+function zen_valid_site_start_date($value) {
+    return is_string($value) && preg_match('/\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/', $value, $date)
+        && checkdate((int) $date[2], (int) $date[3], (int) $date[1]) && $value <= current_time('Y-m-d');
+}
+
 function zen_sanitize_site_start_date($value) {
-    if (is_string($value)) {
-        $value = trim($value);
-        if ($value === '' || (preg_match('/\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/', $value, $date)
-            && checkdate((int) $date[2], (int) $date[3], (int) $date[1]) && $value <= current_time('Y-m-d'))) {
-            return $value;
-        }
-    }
+    if (is_string($value)) $value = trim($value);
+    if ($value === '' || zen_valid_site_start_date($value)) return $value;
     add_settings_error('zen_site_start_date', 'zen_site_start_date_invalid', __('请输入不晚于今天的有效日期（YYYY-MM-DD）；已保留上次保存值。', 'zen'));
     return get_option('zen_site_start_date');
 }
@@ -440,8 +440,9 @@ function zen_parse_block_root($content, $reader) {
     }
     if ($previous && $previous['content'] === $content && $previous['reader'] !== $reader) {
         $blocks = $previous['blocks'];
-        // Release the shared tree before Core renders the article separately.
-        $previous = null;
+        // Head metadata runs between highlighting and reading time.
+        if ($reader === 'description') $previous['reader'] = $reader;
+        else $previous = null;
         return $blocks;
     }
     $previous = null;

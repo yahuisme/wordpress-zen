@@ -101,6 +101,11 @@
                         onTabPrevious: function () { focusCode(index - 1); }
                     });
                     editors[index] = instance.codemirror;
+                    // The native label now points to a hidden textarea.
+                    field.labels[0].addEventListener('click', function (event) {
+                        event.preventDefault();
+                        editors[index].focus();
+                    });
                     var input = editors[index].getInputField();
                     for (var attribute of ['aria-invalid', 'aria-describedby']) {
                         if (field.hasAttribute(attribute)) input.setAttribute(attribute, field.getAttribute(attribute));

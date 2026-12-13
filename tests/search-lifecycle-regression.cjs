@@ -36,6 +36,21 @@ async function searchPage(t) {
     return { document, flushFrames, flushTimers, shortcut };
 }
 
+test('search accepts Caps Lock without stealing modified browser shortcuts', async t => {
+    const { document, flushTimers, flushFrames } = await searchPage(t);
+    const send = options => document.dispatchEvent(new document.defaultView.KeyboardEvent('keydown', {
+        key: 'K', ctrlKey: true, bubbles: true, cancelable: true, ...options,
+    }));
+    assert.equal(send({ shiftKey: true, key: 'k' }), true);
+    assert.equal(send({ altKey: true }), true);
+    assert.equal(send({}), false);
+    flushFrames(); flushTimers();
+    assert.equal(document.activeElement.id, 'search-input');
+    assert.equal(send({ metaKey: true, ctrlKey: false }), false);
+    flushTimers();
+    assert.equal(document.getElementById('search-toggle').getAttribute('aria-expanded'), 'false');
+});
+
 test('dismiss before the opening frame does not reactivate the closing search', async t => {
     const { document, flushFrames, flushTimers } = await searchPage(t);
     const trigger = document.getElementById('search-toggle');

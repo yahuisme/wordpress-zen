@@ -1035,7 +1035,7 @@ const zenInit = () => {
         });
 
         if (zenSearchShortcut) searchShortcutHandler = (event) => {
-            if (!(event.metaKey || event.ctrlKey) || event.key !== 'k' || event.altKey || event.repeat) return;
+            if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k' || event.shiftKey || event.altKey || event.repeat) return;
             if (activeModal?.container === searchModal && !searchCloseTimer) {
                 event.preventDefault();
                 closeSearch();

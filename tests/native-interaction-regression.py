@@ -27,6 +27,7 @@ with wave.open(str(media), 'wb') as stream:
 content = '<h2 id="first">First chapter</h2><p><a href="#middle">First link</a></p>' + '<p>Native scrolling content.</p>' * 30
 content += '<h2 id="middle">Middle chapter</h2><p><a id="middle-link" href="#end">Next native focus target</a></p><pre><code class="language-js">const quiet = 42;</code></pre><audio id="native-audio" controls preload="none" src="/native-interaction.wav"></audio><h2 id="end">End</h2>'
 if selection in ('all', 'toc'):
+    content = content.replace('<p>Native scrolling content.</p>', '<h4 id="detail">Section detail</h4>', 1)
     content += '<h2 id="long-heading">' + 'LongUnbrokenHeading' * 8 + '</h2>'
 if selection in ('all', 'modal-visibility', 'focus-return'):
     attachment = int(json.loads((root / 'fixture.json').read_text())['media'][0])
@@ -281,6 +282,12 @@ try:
                 page.wait_for_timeout(350)
                 record('reopening and Escape do not reuse an old chapter focus', page.evaluate('document.activeElement.id==="header-toc-btn"'))
             elif case == 'toc':
+                page.goto(page.url + '#detail')
+                page.wait_for_function('window.scrollY > 0')
+                record('ordinary article anchors clear the sticky header', page.evaluate('''() => {
+                    const top = document.querySelector('#detail').getBoundingClientRect().top;
+                    return top >= document.querySelector('.zen-site-header').getBoundingClientRect().bottom && top < innerHeight;
+                }'''))
                 page.locator('#header-toc-btn').click()
                 page.wait_for_timeout(350)
                 long_link = page.locator('#drawer-toc-nav a[href="#long-heading"]')

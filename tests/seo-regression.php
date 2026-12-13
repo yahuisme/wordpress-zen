@@ -36,7 +36,7 @@ function seo_context($kind = 'post', $overrides = array()) {
     $GLOBALS['seo_context'] = array_merge(array(
         'kind' => $kind, 'protected' => false, 'password' => '', 'status' => 'publish', 'excerpt' => 'An editorial excerpt.',
         'content' => 'Article body.', 'term' => '', 'bio' => '', 'archive_title' => '',
-        'name' => 'Quiet Site', 'description' => 'A reading journal',
+        'name' => 'Quiet Site', 'description' => 'A reading journal', 'language' => 'zh-Hans',
     ), $overrides);
     $GLOBALS['seo_queried_post'] = $GLOBALS['post'] = (object) array(
         'ID' => 17, 'post_author' => 42, 'post_status' => $GLOBALS['seo_context']['status'],
@@ -220,6 +220,7 @@ foreach (array(
     seo_check(null === seo_meta($output) && null === seo_schema($output), "$label emits no public metadata");
 }
 seo_context('post');
+seo_check('zh-Hans' === (seo_schema(seo_output())['inLanguage'] ?? null), 'schema uses the native site language');
 seo_check('https://example.test/writers/42/' === (seo_schema(seo_output())['author']['url'] ?? null), 'schema uses the native author archive URL');
 foreach (array('category', 'tag', 'tax') as $kind) {
     seo_context($kind, array('term' => "<p>Real\n term biography [sample]hidden[/sample]</p>"));
