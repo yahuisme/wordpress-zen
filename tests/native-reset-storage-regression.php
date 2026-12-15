@@ -93,7 +93,10 @@ try {
         try { zen_reset_storage_call($request_nonce); zen_reset_storage_check(false, 'first-step nonce cannot authorize deletion'); }
         catch (Zen_Reset_Storage_Denied $result) { zen_reset_storage_check($result->getCode() === 403 && (string) $width_row() === '720', 'confirm action rejects first-step nonce without deleting the stored row'); }
         catch (RuntimeException $result) { zen_reset_storage_check(false, 'separate confirm action was not dispatched'); }
+        update_option('zen_site_start_date', '2020-01-01');
+        $invalidations = did_action('update_option_zen_uptime_generation');
         $status = $confirm_nonce === '' ? '' : zen_reset_storage_call($confirm_nonce);
+        zen_reset_storage_check(did_action('update_option_zen_uptime_generation') === $invalidations + 1, 'resetting the start date invalidates uptime exactly once');
     } finally { remove_filter('map_meta_cap', $zen_reset_storage_restrict, 10); }
     zen_reset_storage_check($status === 'partial', 'native restricted reset reports partial result');
     foreach (array_keys(zen_code_fields()) as $key) zen_reset_storage_check(get_option($key) === '<script>/* reset storage fixture */</script>', 'native restricted reset preserves ' . $key);

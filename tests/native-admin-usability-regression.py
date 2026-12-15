@@ -108,6 +108,9 @@ with sync_playwright() as p:
     page.locator('#zen_footer_text').fill('Native keyboard save')
     save('Control+s')
     assert option('zen_footer_text') == 'Native keyboard save'
+    assert 'zen_save=' not in page.url and 'settings-updated=' not in page.url
+    page.reload(wait_until='networkidle')
+    assert '无法显示本次保存结果' not in page.locator('body').inner_text()
     record('Ctrl S uses validated native submission and leaves no unexpected unload dialog')
 
     open_code()

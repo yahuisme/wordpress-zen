@@ -238,6 +238,14 @@ function archiveMarkup(count) {
         ${count > 2 ? '<button type="button" class="zen-archive-more" hidden aria-controls="zen-archive-years" data-zen-directory-batch="2">查看更早年份</button>' : ''}`;
 }
 
+test('late directory enhancement keeps the batch containing the focused link', async t => {
+    const { document } = await page(t, archiveMarkup(6), w => w.document.querySelectorAll('.zen-archive-group a')[2].focus());
+    assert.equal(document.querySelectorAll('.zen-archive-group:not([hidden])').length, 4);
+    assert.equal(document.activeElement, document.querySelectorAll('.zen-archive-group a')[2]);
+    document.querySelector('.zen-archive-more').click();
+    assert.equal(document.querySelectorAll('.zen-archive-group[hidden]').length, 0);
+});
+
 test('archive year disclosure reveals two at a time and keeps focus on newly revealed content', async t => {
     const { document } = await page(t, archiveMarkup(11));
     const years = [...document.querySelectorAll('.zen-archive-group')];

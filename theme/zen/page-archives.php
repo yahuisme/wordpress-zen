@@ -30,6 +30,13 @@ if (!$archive_locked) {
                 'update_post_term_cache' => $archive_prime_categories,
             ));
 
+            // A query filter can pin every batch to the same page. Never append or cache it twice.
+            $page_changed = max(1, (int) $archives_query->get('paged')) !== $archive_page;
+            if ($page_changed) {
+                $archive_cache_key = null;
+                if ($archive_page > 1) break;
+            }
+
             // Build author URLs from the same snapshot as the cache key. A
             // request-local WP_Post can still carry the author before a transfer.
             $expected_slugs = array();
@@ -77,7 +84,7 @@ if (!$archive_locked) {
 
             // Iterating the returned posts without the_post() leaves the main Loop untouched.
             // A numeric offset takes precedence over paged in WP_Query.
-            $archive_has_more = $archives_query->posts && !$archives_query->get('nopaging')
+            $archive_has_more = !$page_changed && $archives_query->posts && !$archives_query->get('nopaging')
                 && !is_numeric($archives_query->get('offset'))
                 && count($archives_query->posts) === (int) $archives_query->get('posts_per_page');
             $archive_page++;

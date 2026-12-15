@@ -25,9 +25,10 @@ require ABSPATH.'inc/template-tags.php';
 function wp_reset_postdata(){$GLOBALS['archive_loop_resets']=($GLOBALS['archive_loop_resets']??0)+1;}function esc_html($value){return htmlspecialchars((string)$value,ENT_QUOTES);}
 function esc_url($value){return esc_html($value);}
 class WP_Query {
-    public $posts=[];
-    function get($key){return ['posts_per_page'=>$GLOBALS['effective_page_size'],'nopaging'=>$GLOBALS['nopaging']][$key]??'';}
+    public $posts=[]; private $page;
+    function get($key){return ['paged'=>$this->page,'posts_per_page'=>$GLOBALS['effective_page_size'],'nopaging'=>$GLOBALS['nopaging']][$key]??'';}
     function __construct($args){
+        $this->page=$args['paged'];
         $i=count($GLOBALS['batch_sizes']);$GLOBALS['batch_sizes'][]=$args;
         $count=$GLOBALS['batch_posts'][$i]??0;
         for($n=0;$n<$count;$n++)$this->posts[]=(object)['ID'=>$i*500+$n+1];

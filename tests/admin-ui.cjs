@@ -27,6 +27,13 @@ function unloading(dom) {
     dom.window.dispatchEvent(event);
     return event.defaultPrevented;
 }
+test('refresh does not request consumed save notices or rewrite unrelated query strings', () => {
+    const path = '/wp-admin/admin.php?page=zen-options&view=a%2fb&view=b+c&flag';
+    const dom = boot(w => w.history.replaceState(42, '', path + '&settings-updated=true&zen_save=123#zen-footer'));
+    assert.equal(dom.window.location.href, 'https://example.test' + path + '#zen-footer');
+    assert.equal(dom.window.history.state, 42);
+    dom.window.close();
+});
 test('saved field errors take priority over collapsed session state and support focus after recollapse', () => {
     const errorHtml = execFileSync('php', [path.join(__dirname, 'admin-options.php'), '--html', '--save-error'], { encoding: 'utf8' });
     const dom = boot(window => {

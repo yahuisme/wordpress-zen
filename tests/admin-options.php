@@ -138,6 +138,13 @@ test('registered new options sanitize values and reject invalid numbers without 
     $GLOBALS['caps']['unfiltered_html'] = true;
     $GLOBALS['options'] = array();
 });
+test('invalid legacy appearance uses the same auto fallback before and after startup', function () {
+    foreach (array('obsolete', array('dark')) as $legacy) {
+        $GLOBALS['options']['zen_theme_mode_default'] = $legacy;
+        expect(zen_get_option('zen_theme_mode_default') === 'auto' && get_option('zen_theme_mode_default') === $legacy, 'invalid appearance must fall back without changing storage');
+    }
+    unset($GLOBALS['options']['zen_theme_mode_default']);
+});
 test('invalid choices keep saved selections and leave unset options unset', function () {
     $choices = array('zen_theme_mode_default' => 'dark', 'zen_list_style' => 'compact', 'zen_copyright_license' => 'cc-by-sa-4.0');
     $before = count($GLOBALS['errors']);

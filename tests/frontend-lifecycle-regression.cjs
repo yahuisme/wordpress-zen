@@ -68,6 +68,26 @@ test('reading progress updates when late content grows without a viewport resize
     assert.equal(scheduledFrames, 1, 'layout callbacks reuse the existing frame batch');
 });
 
+test('TOC tracks late layout changes even without reading progress', async t => {
+    let top = 20, resize;
+    const frames = [];
+    const w = await page(t, '<nav id="toc-nav"></nav><article id="post-content"><h2>First</h2><h2>Second</h2></article>', w => {
+        w.requestAnimationFrame = callback => frames.push(callback);
+        w.ResizeObserver = class {
+            constructor(callback) { this.callback = callback; }
+            observe(element) { if (element === w.document.body) resize = this.callback; }
+        };
+        w.document.querySelectorAll('h2').forEach((h, i) => { h.getClientRects = () => [{top: i ? top : -50}]; });
+    });
+    const current = () => w.document.querySelector('#toc-nav [aria-current]')?.textContent;
+    frames.splice(0).forEach(fn => fn());
+    assert.equal(current(), 'Second');
+    top = 500;
+    resize?.();
+    frames.splice(0).forEach(fn => fn());
+    assert.equal(current(), 'First');
+});
+
 async function pondPage(t, { background = false, mountFails = false } = {}) {
     const dom = new JSDOM(`<!doctype html>
         <canvas id="zen-home-pond" hidden data-engine="/pond.js" data-density="few" data-feed="1"></canvas>

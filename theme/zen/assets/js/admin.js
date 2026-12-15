@@ -6,6 +6,13 @@
         var form = document.getElementById('zen-options-form');
         if (!form || form.dataset.zenReady) return;
         form.dataset.zenReady = 'true';
+        // Save notices are single-use. Leave other query fields and the fragment intact.
+        if (location.search.includes('&zen_save=')) {
+            try {
+                var search = location.search.replace(/&(?:settings-updated|zen_save)=[^&]*/g, '');
+                history.replaceState(history.state, '', location.pathname + search + location.hash);
+            } catch (error) {}
+        }
         var status = document.getElementById('zen-save-state');
         var width = document.getElementById('zen_reading_width');
         var preset = document.getElementById('zen_reading_width_preset');

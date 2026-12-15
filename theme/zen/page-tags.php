@@ -37,6 +37,8 @@ while (have_posts()) : the_post();
                 'update_post_meta_cache' => false,
                 'tax_query' => array(array('taxonomy' => 'post_tag', 'terms' => array_keys($pending))),
             ));
+            $page_changed = max(1, (int) $tag_posts->get('paged')) !== $batch;
+            if ($page_changed && $batch > 1) break;
             foreach ($tag_posts->posts as $tagged_post) {
                 $post_tags = get_the_terms($tagged_post, 'post_tag');
                 if (!$post_tags || is_wp_error($post_tags)) continue;
@@ -50,7 +52,7 @@ while (have_posts()) : the_post();
                 }
                 if (!$pending) break;
             }
-            if (!$tag_posts->posts || $tag_posts->get('nopaging') || is_numeric($tag_posts->get('offset'))
+            if ($page_changed || !$tag_posts->posts || $tag_posts->get('nopaging') || is_numeric($tag_posts->get('offset'))
                 || count($tag_posts->posts) < (int) $tag_posts->get('posts_per_page')) break;
             // The page number belongs to the original tag set, not the narrowed query.
             $batch = count($pending) < $pending_count ? 1 : $batch + 1;

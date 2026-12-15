@@ -84,7 +84,7 @@ function content_native_single() {
     }
 }
 try {
-    foreach (array('zen_list_style' => 'standard', 'zen_excerpt_length' => 8, 'zen_show_highlight' => 1, 'zen_show_reading_count' => 1, 'zen_show_reading_time' => 1, 'zen_show_tags' => 1) as $key => $value) {
+    foreach (array('zen_list_style' => 'standard', 'zen_excerpt_length' => 8, 'zen_show_highlight' => 1, 'zen_show_reading_count' => 1, 'zen_show_reading_time' => 1, 'zen_show_tags' => 1, 'zen_copyright_license' => 'none') as $key => $value) {
         $saved_options[$key] = get_option($key, null);
         update_option($key, $value);
         if (get_option($key) != $value) throw new RuntimeException('Option fixture failed: ' . $key);
@@ -108,6 +108,18 @@ try {
     content_native_check($schema['headline'] === html_entity_decode(wp_strip_all_tags($title), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 'native title becomes plain JSON-LD headline');
     content_native_check(get_the_title() === $title, 'JSON boundary cleanup does not alter public title filters');
     content_native_check(($schema['inLanguage'] ?? null) === get_bloginfo('language'), 'article language follows the native document language');
+    content_native_check(!isset($schema['license']), 'no implicit license for articles');
+    update_option('zen_copyright_license', 'cc-by-sa-4.0');
+    list($licensed) = content_native_schema();
+    $license_url = zen_copyright_licenses()['cc-by-sa-4.0'][1];
+    content_native_check(($licensed['license'] ?? '') === $license_url && str_contains(content_native_single(), $license_url), 'schema and visible article share the selected license');
+    update_option('zen_copyright_license', 'all-rights-reserved');
+    list($reserved) = content_native_schema();
+    content_native_check(!isset($reserved['license']), 'no license URL when all rights are reserved');
+    content_native_query(content_native_post(array('post_content' => '<p>Before</p><!--more--><p>After</p>')));
+    $before_parse = did_filter('block_parser_class');
+    $summary = zen_meta_description();
+    content_native_check($summary === 'Before After' && did_filter('block_parser_class') === $before_parse, 'classic more marker needs no block parse: ' . $summary);
     $paged_id = content_native_post(array('post_content' => '<p>First page.</p><!--nextpage--><p>Second page.</p><pre><code>print(2)</code></pre>'));
     content_native_query($paged_id);
     content_native_check(zen_meta_description() === 'First page.', 'first description stops at the native page break');

@@ -100,21 +100,26 @@ const zenInit = () => {
             });
         });
         track.addEventListener('focusin', (event) => {
-            if (event.target.matches('a') && !preservingEdgeFocus) reveal(event.target);
+            // Pointer focus fires between press and click. Don't move the link under the pointer.
+            if (!preservingEdgeFocus && event.target.matches('a:focus-visible')) reveal(event.target);
         });
         track.addEventListener('scroll', update, { passive: true });
         window.addEventListener('resize', update);
         if (window.ResizeObserver) new ResizeObserver(update).observe(track);
         update();
         const current = track.querySelector('[aria-current="page"]');
-        if (current && nav.classList.contains('has-overflow')) reveal(current);
+        const revealSelection = () => {
+            if (!nav.classList.contains('has-overflow')) return;
+            const active = document.activeElement;
+            if (track.contains(active)) {
+                if (active.matches('a:focus-visible')) reveal(active);
+            } else if (current && active !== prev && active !== next) reveal(current);
+        };
+        revealSelection();
         const initialOffset = track.scrollLeft;
         if (document.fonts) document.fonts.ready.then(() => {
             update();
-            const active = document.activeElement;
-            const target = track.contains(active) && active.matches('a') ? active :
-                (track.scrollLeft === initialOffset && active !== prev && active !== next ? current : null);
-            if (target && nav.classList.contains('has-overflow')) reveal(target);
+            if (track.scrollLeft === initialOffset || track.contains(document.activeElement)) revealSelection();
         });
     });
 
@@ -124,7 +129,9 @@ const zenInit = () => {
         if (!list || !Number.isInteger(batch) || batch < 1 || list.children.length <= batch) return;
         const items = [...list.children];
         const notes = list.id === 'zen-notes-entries';
-        let shown = batch;
+        // Delayed scripts must not hide the visitor's current link or reply form.
+        const focused = list.contains(document.activeElement) ? items.findIndex(item => item.contains(document.activeElement)) : -1;
+        let shown = Math.max(batch, Math.ceil((focused + 1) / batch) * batch);
         const reveal = count => {
             const end = Math.min(count, items.length);
             for (; shown < end; shown++) items[shown].hidden = false;
@@ -721,7 +728,7 @@ const zenInit = () => {
         });
         window.addEventListener('load', requestScrollUIUpdate, { once: true });
         // Late media and revealed content can change the scroll range without a scroll or viewport resize.
-        if (progressBar && window.ResizeObserver) new ResizeObserver(requestScrollUIUpdate).observe(document.body);
+        if ((progressBar || updateToc) && window.ResizeObserver) new ResizeObserver(requestScrollUIUpdate).observe(document.body);
         updateScrollUI();
         if (updateToc) requestScrollUIUpdate();
     }

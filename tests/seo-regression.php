@@ -73,7 +73,7 @@ function term_description() { return $GLOBALS['seo_context']['term']; }
 function get_the_archive_description() { return is_author() ? $GLOBALS['seo_context']['bio'] : term_description(); }
 function get_the_archive_title() { return $GLOBALS['seo_context']['archive_title']; }
 function get_search_query($escaped = true) { return $GLOBALS['seo_context']['search_query'] ?? 'a "quote"'; }
-function get_the_author_meta($key, $id = null) { return 'description' === $key ? $GLOBALS['seo_context']['bio'] : 'An Author'; }
+function get_the_author_meta($key, $id = null) { return 'description' === $key ? $GLOBALS['seo_context']['bio'] : ($GLOBALS['seo_context']['author'] ?? 'An Author'); }
 function get_author_posts_url($id) { return 'https://example.test/writers/' . $id . '/'; }
 function get_the_title($post = null) { return ($post ?? get_post())->ID !== 17 ? 'Unrelated post title' : ($GLOBALS['seo_context']['title'] ?? 'A <test> "title"'); }
 function get_the_date($format, $post = null) { return ($post ?? get_post())->ID === 17 ? '2026-09-01T12:00:00+00:00' : '2026-10-01T12:00:00+00:00'; }
@@ -118,6 +118,7 @@ function seo_check($condition, $message) {
 }
 
 function get_query_var($key) { return ''; }
+function has_blocks($content) { return str_contains($content, '<!-- wp:'); }
 function has_filter($hook) { return false; }
 function zen_get_option($key) { return $GLOBALS['seo_context'][$key] ?? true; }
 function get_the_category($id) { return array(); }
@@ -188,6 +189,8 @@ $data = seo_schema(seo_output());
 seo_check(($data['headline'] ?? null) === 'Queried article', 'schema follows the queried article even when a plugin changes the global post');
 seo_check(($data['mainEntityOfPage']['@id'] ?? null) === 'https://example.test/article/' && ($data['datePublished'] ?? null) === '2026-09-01T12:00:00+00:00' && ($data['dateModified'] ?? null) === '2026-09-02T12:00:00+00:00', 'queried article supplies its own URL and dates');
 seo_check(!array_key_exists('image', $data ?? array()), 'missing or stale attachment URL does not emit a false schema image');
+seo_context('post', array('author' => 'Ink &amp; paper'));
+seo_check((seo_schema(seo_output())['author']['name'] ?? '') === 'Ink & paper', 'author name matches the visible byline without encoded entities');
 seo_context('post', array('thumbnail' => true, 'thumbnail_url' => 'https://example.test/image.jpg'));
 seo_check((seo_schema(seo_output())['image'] ?? null) === 'https://example.test/image.jpg', 'schema includes a valid featured-image URL');
 seo_context('post', array('name' => 'A &amp; B &#039;Journal&#039;'));

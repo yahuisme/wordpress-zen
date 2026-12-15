@@ -111,7 +111,7 @@ function zen_meta_description() {
             if ('' === $description) {
                 $content = zen_current_page_content($post);
                 $supports_visibility = function_exists('wp_render_block_visibility_support');
-                if (str_contains($content, '<!--') && ($supports_visibility || has_block('core/block', $content))) {
+                if (has_blocks($content) && ($supports_visibility || has_block('core/block', $content))) {
                     $blocks = is_singular('post') && zen_get_option('zen_show_reading_time')
                         ? zen_parse_block_root($content, 'description') : parse_blocks($content);
                     $content = zen_reading_block_text($blocks);
@@ -208,7 +208,7 @@ function zen_json_ld() {
             ),
             'author' => array(
                 '@type' => 'Person',
-                'name' => get_the_author_meta('display_name', $author_id),
+                'name' => html_entity_decode(get_the_author_meta('display_name', $author_id), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
                 'url' => get_author_posts_url($author_id),
             ),
             'publisher' => array(
@@ -220,6 +220,12 @@ function zen_json_ld() {
         $description = zen_meta_description();
         if ('' !== $description) {
             $payload['description'] = $description;
+        }
+
+        $license = zen_get_option('zen_copyright_license');
+        if (is_string($license) && $license !== 'none') {
+            $license_url = zen_copyright_licenses()[$license][1] ?? '';
+            if ($license_url !== '') $payload['license'] = $license_url;
         }
 
         $category = zen_get_primary_category($post);

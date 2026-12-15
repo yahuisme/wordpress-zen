@@ -59,7 +59,10 @@ function zen_get_option_defaults() {
 }
 
 function zen_get_option($key) {
-    return get_option($key, zen_get_option_defaults()[$key] ?? '');
+    $default = zen_get_option_defaults()[$key] ?? '';
+    $value = get_option($key, $default);
+    if ($key === 'zen_theme_mode_default' && !in_array($value, array('auto', 'light', 'dark'), true)) return $default;
+    return $value;
 }
 
 function zen_register_options() {
@@ -219,7 +222,7 @@ function zen_prepare_settings_save($allowed) {
         $referer = wp_get_referer();
         if (zen_is_settings_save_return($referer)) {
             foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 6) as $frame) {
-                if ($frame['function'] === 'set_transient' && ($frame['file'] ?? '') === ABSPATH . 'wp-admin/options.php') {
+                if ($frame['function'] === 'set_transient' && wp_normalize_path($frame['file'] ?? '') === wp_normalize_path(ABSPATH . 'wp-admin/options.php')) {
                     remove_filter('pre_set_transient_settings_errors', $capture, PHP_INT_MAX);
                     zen_finish_settings_save($notices, add_query_arg('settings-updated', 'true', $referer));
                 }
@@ -315,7 +318,8 @@ function zen_reset_options() {
         if (!$can_reset_code && isset($code_fields[$key])) continue;
         if (get_option($key, $missing) !== $missing && !delete_option($key)) $failed = true;
     }
-    zen_clear_post_directory_caches();
+    // Deleting the start date already invalidates uptime through its option hook.
+    zen_clear_archives_cache();
 
     wp_safe_redirect(add_query_arg(array(
         'page'      => 'zen-options',

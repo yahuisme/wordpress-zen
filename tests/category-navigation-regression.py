@@ -65,6 +65,23 @@ with sync_playwright() as p:
     track = page.locator('.zen-category-track')
     track.evaluate('e => {e.scrollLeft=0;e.dispatchEvent(new Event("scroll"));}')
     assert track.evaluate('e=>e.scrollWidth>e.clientWidth+1')
+    # A pointer press focuses a link before click; moving it then loses the activation.
+    link = track.locator('a').nth(5)
+    link.evaluate('''(e, sign) => {
+        const track = e.parentElement, box = track.getBoundingClientRect(), a = e.getBoundingClientRect();
+        track.scrollLeft += a.left - box.left + (a.width - box.width)/2 - sign * 48;
+    }''', sign)
+    page.wait_for_function('document.querySelector(".zen-category-prev").hidden === false', timeout=2000)
+    box = link.bounding_box()
+    page.mouse.move(box['x'] + box['width']/2, box['y'] + box['height']/2)
+    page.mouse.down()
+    assert link.evaluate('e => e === document.activeElement')
+    assert abs(link.bounding_box()['x'] - box['x']) <= 1, 'Pointer focus moved the category before click'
+    destination = link.evaluate('e => e.href')
+    page.mouse.up()
+    page.wait_for_url(destination, timeout=3000)
+    page.goto(archive_url, wait_until='networkidle')
+    track.evaluate('e => {e.scrollLeft=0;e.dispatchEvent(new Event("scroll"));}')
     for arrow in ('next', 'prev'):
         button = page.locator('.zen-category-' + arrow)
         button.focus()

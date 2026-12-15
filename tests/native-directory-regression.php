@@ -655,6 +655,28 @@ function zen_directory_filtered_batch_size() {
         zen_directory_check(str_contains($tags, 'Zen filtered preview 2') && !str_contains($tags, 'Zen filtered preview 1'), 'filtered tags: retains the newest common preview');
         zen_directory_check(str_contains($tags, 'Zen filtered preview 0') && ($calls[100] ?? null) === array(1, 1), 'filtered tags: narrowing restarts paging and retains the older rare preview');
 
+        // A plugin may pin secondary queries to a full page. Never fetch that window forever.
+        $pinned_page = 1;
+        $pin = static function ($query) use (&$calls, &$pinned_page) {
+            if (!$query->is_main_query() && $query->get('posts_per_page') === 2 && $calls) {
+                if (max(array_map('count', $calls)) > 3) throw new RuntimeException('Repeated the pinned directory page');
+                $query->set('paged', $pinned_page);
+            }
+        };
+        $calls = array();
+        delete_transient($archive_key);
+        add_action('pre_get_posts', $pin, 20);
+        try {
+            $pinned = zen_directory_render('page-archives.php', $page);
+            zen_directory_check($directory_rows($pinned) === array_slice($expected, 0, 2) && $calls[500] === array(1, 2), 'pinned page does not duplicate archive rows');
+            zen_directory_check(false === get_transient($archive_key), 'do not cache an interrupted archive build');
+            $hide_tags = static fn($terms, $id, $taxonomy) => $taxonomy === 'post_tag' ? array() : $terms;
+            add_filter('get_the_terms', $hide_tags, 10, 3);
+            try { zen_directory_render('page-tags.php', $page); }
+            finally { remove_filter('get_the_terms', $hide_tags, 10); }
+            zen_directory_check($calls[100] === array(1, 2), 'pinned page stops the tag scan even without a matching preview');
+        } finally { remove_action('pre_get_posts', $pin, 20); }
+
         $ids[] = $id = zen_directory_post(array('post_title' => 'Zen filtered preview skipped', 'post_date' => '2025-04-04 12:00:00'));
         if (!is_array(wp_set_post_tags($id, array((int) $common['term_id'])))) throw new RuntimeException('Tag assignment failed');
         $calls = array();
@@ -666,6 +688,15 @@ function zen_directory_filtered_batch_size() {
         zen_directory_check(array_column($rows, 'id') === array($ids[2], $ids[1]) && ($calls[500] ?? null) === array(1), 'fixed-offset archive renders the native result once without repeating the batch');
         $tags = zen_directory_render('page-tags.php', $page);
         zen_directory_check(str_contains($tags, 'Zen filtered preview 2') && !str_contains($tags, 'Zen filtered preview skipped') && ($calls[100] ?? null) === array(1), 'fixed-offset tags use the native window without repeating or restarting it');
+        $offset = null;
+        $calls = array();
+        $pinned_page = 2;
+        delete_transient($archive_key);
+        add_action('pre_get_posts', $pin, 20);
+        try {
+            $pinned = zen_directory_render('page-archives.php', $page);
+            zen_directory_check($directory_rows($pinned) === array_slice($expected, -2) && $calls[500] === array(1), 'a fixed second page is rendered only once');
+        } finally { remove_action('pre_get_posts', $pin, 20); }
     } finally {
         remove_filter('get_terms_args', $limit_tags, 10);
         remove_action('pre_get_posts', $filter);
