@@ -99,15 +99,17 @@ function zen_has_public_singular_metadata($post) {
 
 function zen_meta_description() {
     if (is_singular()) {
-        static $last_post, $description;
+        static $last_post, $last_page, $description;
         $post = get_queried_object();
         if (!zen_has_public_singular_metadata($post)) {
             return '';
         }
-        if ($last_post !== $post) {
+        $page = (int) get_query_var('page');
+        if ($last_post !== $post || $last_page !== $page) {
+            $last_page = $page;
             $description = zen_clean_description($post->post_excerpt);
             if ('' === $description) {
-                $content = $post->post_content;
+                $content = zen_current_page_content($post);
                 $supports_visibility = function_exists('wp_render_block_visibility_support');
                 if (str_contains($content, '<!--') && ($supports_visibility || has_block('core/block', $content))) {
                     $blocks = is_singular('post') && zen_get_option('zen_show_reading_time')
@@ -132,7 +134,7 @@ function zen_meta_description() {
     }
     if (is_search()) {
         $query = get_search_query(false);
-        if ('' === trim($query)) return '';
+        if (zen_search_is_blank($query)) return '';
         // The query is plain text, not post markup. The output hook escapes it as an attribute.
         return zen_limit_description('关于“' . $query . '”的搜索结果 - ' . zen_description_text(get_bloginfo('name')));
     }
@@ -170,7 +172,7 @@ add_action('wp_head', 'zen_output_meta_description');
 add_filter('document_title_parts', static function ($parts) {
     if (!is_search()) return $parts;
     $query = get_search_query(false);
-    if ('' === trim($query)) {
+    if (zen_search_is_blank($query)) {
         // The landing page has a form, not a list of results.
         $parts['title'] = esc_html__('搜索', 'zen');
     } else {
@@ -218,6 +220,15 @@ function zen_json_ld() {
         $description = zen_meta_description();
         if ('' !== $description) {
             $payload['description'] = $description;
+        }
+
+        $category = zen_get_primary_category($post);
+        if ($category) {
+            $payload['articleSection'] = html_entity_decode($category->name, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        }
+        $tags = zen_get_option('zen_show_tags') ? get_the_tags($post->ID) : false;
+        if (is_array($tags) && $tags) {
+            $payload['keywords'] = array_map(static fn($tag) => html_entity_decode($tag->name, ENT_QUOTES | ENT_HTML5, 'UTF-8'), array_values($tags));
         }
 
         $image = get_the_post_thumbnail_url($post, 'full');

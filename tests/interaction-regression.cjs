@@ -858,6 +858,19 @@ test('successive drawer TOC activations focus the last native navigation target'
     assert.equal(document.body.style.overflow, '');
 });
 
+test('image maps and custom controls retain their original focus and activation', async t => {
+    const { document } = await page(t, `<article class="entry-content">
+        <img src="/map.png" usemap="#places"><map name="places"><area href="/place"></map>
+        <span role="button" tabindex="0"><img src="/button.png"></span>
+        <span role="link" tabindex="0"><img src="/link.png"></span></article>
+        <div id="lightbox" class="hidden"><img id="lightbox-img"></div>`);
+    for (const image of document.querySelectorAll('article img')) {
+        assert.equal(image.hasAttribute('tabindex'), false);
+        image.click();
+        assert.ok(document.getElementById('lightbox').classList.contains('hidden'));
+    }
+});
+
 test('Core lightbox images keep native ownership while plain images retain Zen controls', async t => {
     const { window, document, flush } = await page(t, `
         <article class="entry-content">

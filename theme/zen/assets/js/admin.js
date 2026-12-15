@@ -19,7 +19,9 @@
             groups.forEach(function (group) {
                 if (savedGroups && typeof savedGroups[group.id] === 'boolean') {
                     groupPreferences[group.id] = savedGroups[group.id];
-                    if (!group.querySelector('[aria-invalid="true"]')) group.open = savedGroups[group.id];
+                    if (!group.contains(document.activeElement) && !group.querySelector('[aria-invalid="true"]')) {
+                        group.open = savedGroups[group.id];
+                    }
                 }
             });
         } catch (error) {}
@@ -35,12 +37,18 @@
             });
         });
 
-        function snapshot() {
+        function snapshot(source) {
             // Successful controls only; unnamed UI presets are not settings.
-            return JSON.stringify(Array.from(new FormData(form).entries()));
+            return JSON.stringify(Array.from(new FormData(source).entries()));
         }
-        var original = snapshot();
-        function dirty() { return snapshot() !== original; }
+        function savedSnapshot() {
+            // Use rendered defaults without discarding edits made while scripts loaded.
+            var copy = form.cloneNode(true);
+            copy.reset();
+            return snapshot(copy);
+        }
+        var original = savedSnapshot();
+        function dirty() { return snapshot(form) !== original; }
         function refresh() {
             submission = null;
             var changed = dirty();
@@ -188,10 +196,8 @@
                 event.returnValue = '';
             }
         });
-        if (status) {
-            status.textContent = status.dataset.clean;
-            status.hidden = false;
-        }
+        refresh();
+        if (status) status.hidden = false;
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

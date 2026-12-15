@@ -34,6 +34,8 @@ function scriptQueue() {
         function wp_localize_script(...$args) {}
         function wp_script_is($handle, $status) { return isset($GLOBALS['queue'][$handle]); }
         function wp_enqueue_script($handle, ...$args) { $GLOBALS['queue'][$handle] = $args; }
+        function has_filter($hook) { return false; }
+        require ABSPATH . 'inc/template-tags.php';
         require ABSPATH . 'inc/enqueue.php';
         zen_scripts();
         echo json_encode($GLOBALS['queue']);

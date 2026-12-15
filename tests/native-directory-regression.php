@@ -807,6 +807,13 @@ try {
     wp_set_current_user(0);
     if (in_array($zen_directory_slice, array('all', 'uptime'), true)) {
         zen_directory_uptime_overlap();
+        zen_directory_option('timezone_string', 'Asia/Shanghai');
+        zen_directory_option('zen_site_start_date', '2020-01-01');
+        $today = new DateTimeImmutable('today', wp_timezone());
+        $days = $today->diff(new DateTimeImmutable('2020-01-01', wp_timezone()))->days;
+        zen_directory_check(zen_get_site_uptime()['days'] === $days, 'uptime uses site calendar days');
+        $expires = (int) get_option('_transient_timeout_' . zen_uptime_cache_key());
+        zen_directory_check(abs($expires - $today->modify('+1 day')->getTimestamp()) <= 2, 'uptime cache expires at the next local midnight');
         zen_directory_option('zen_site_start_date', '');
         zen_directory_option('timezone_string', 'UTC');
         $open = zen_directory_post(array('post_date'=>'1902-01-02 00:00:00', 'post_date_gmt'=>'1902-01-02 00:00:00'));

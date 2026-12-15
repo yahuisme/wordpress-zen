@@ -593,6 +593,12 @@ body #drawer-toc.zen-modal-layer { z-index: 100001; }
     line-height: 1.45;
     overflow-wrap: anywhere;
 }
+.zen-toc-drawer .toc-link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 0.9375rem;
+}
 .toc-link.active,
 .toc-link:hover,
 .toc-link:focus-visible {

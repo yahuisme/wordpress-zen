@@ -117,6 +117,11 @@ function seo_check($condition, $message) {
     }
 }
 
+function get_query_var($key) { return ''; }
+function has_filter($hook) { return false; }
+function zen_get_option($key) { return $GLOBALS['seo_context'][$key] ?? true; }
+function get_the_category($id) { return array(); }
+function get_the_tags($id) { return $GLOBALS['seo_context']['tags'] ?? false; }
 require ABSPATH . 'inc/template-tags.php';
 
 // Constants cannot be undefined: each simulated plugin gets a fresh PHP process.
@@ -240,11 +245,16 @@ seo_context('home');
 seo_check('Quiet Site - A reading journal' === seo_meta(seo_output()), 'home retains actual site name and tagline');
 seo_context('home', array('name' => '', 'description' => ''));
 seo_check(null === seo_meta(seo_output()), 'empty site metadata emits no empty meta');
+$tags = array(5 => (object) array('name' => 'Ink &amp; paper'));
+seo_context('post', array('tags' => $tags));
+seo_check((seo_schema(seo_output())['keywords'] ?? null) === array('Ink & paper'), 'tag names are plain text in a JSON list');
+seo_context('post', array('tags' => $tags, 'zen_show_tags' => false));
+seo_check(!isset(seo_schema(seo_output())['keywords']), 'hidden tags are omitted');
 seo_context('search');
 seo_check('关于“a "quote"”的搜索结果 - Quiet Site' === seo_meta(seo_output()), 'search description safely escapes the query');
 $title_parts = array('title' => 'Core result title', 'site' => 'Quiet Site');
 seo_check(apply_filters('document_title_parts', $title_parts) === $title_parts, 'a nonblank search keeps the native result title');
-foreach (array('', '  ') as $query) {
+foreach (array('', '  ', "\u{3000}\u{00A0}") as $query) {
     seo_context('search', array('search_query' => $query));
     seo_check(null === seo_meta(seo_output()), 'blank search form does not claim to have results');
     seo_check(apply_filters('document_title_parts', $title_parts) === array('title' => '搜索', 'site' => 'Quiet Site'), 'blank search form has a meaningful title and keeps the site name');

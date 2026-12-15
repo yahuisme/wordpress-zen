@@ -461,7 +461,7 @@ function the_archive_title(...$args) { echo '归档'; }
 function get_the_archive_description() { return ''; }
 test('blank native search renders only the form even if WordPress has Loop posts', function () {
     $GLOBALS['archive_pages'] = array((object) array('ID' => 19));
-    foreach (array('', '  ') as $query) {
+    foreach (array('', '  ', "\u{3000}\u{00A0}") as $query) {
         $GLOBALS['query'] = $query;
         $GLOBALS['loop_left'] = 1;
         $html = render('search.php');

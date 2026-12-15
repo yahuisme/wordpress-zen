@@ -400,11 +400,11 @@ const zenInit = () => {
     if (lightbox && lightboxImg) {
         const closeBtn = document.getElementById('lightbox-close');
         const images = document.querySelectorAll('.entry-content img, .wp-block-image img');
-        const nativeImageOwner = 'a, button, summary, label, .wp-lightbox-container, .wp-block-cover__image-background, [aria-hidden="true"]';
+        const nativeImageOwner = 'a, button, summary, label, img[usemap], [role="button"] img, [role="link"] img, .wp-lightbox-container, .wp-block-cover__image-background, [aria-hidden="true"]';
         let lightboxTrigger;
 
         images.forEach(img => {
-            if (img.closest(nativeImageOwner)) return;
+            if (img.matches('[role="button"], [role="link"]') || img.closest(nativeImageOwner)) return;
             img.classList.add('cursor-zoom-in');
             img.setAttribute('tabindex', '0');
             img.setAttribute('role', 'button');
@@ -465,6 +465,14 @@ const zenInit = () => {
     const article = document.getElementById('post-content');
     const tocContainer = document.getElementById('toc-container'); // PC Sidebar
     const tocNav = document.getElementById('toc-nav'); // PC Nav Content
+    const revealChapter = (link, panel) => {
+        if (!link || !panel?.getClientRects().length) return;
+        const bounds = panel.getBoundingClientRect();
+        const rect = link.getBoundingClientRect();
+        if (rect.top < bounds.top || rect.bottom > bounds.bottom) {
+            panel.scrollTop += rect.top - bounds.top - Math.max(0, (bounds.height - rect.height) / 2);
+        }
+    };
     const drawerTocNav = document.getElementById('drawer-toc-nav'); // Drawer Nav Content
     let closeDrawer;
     const headerTocBtn = document.getElementById('header-toc-btn');
@@ -688,13 +696,7 @@ const zenInit = () => {
                     setTocCurrent(activeItem, true);
                 } else if (!tocResized) return;
                 tocResized = false;
-                if (active?.desktopLink && tocContainer?.getClientRects().length) {
-                    const bounds = tocContainer.getBoundingClientRect();
-                    const rect = active.desktopLink.getBoundingClientRect();
-                    if (rect.top < bounds.top || rect.bottom > bounds.bottom) {
-                        tocContainer.scrollTop += rect.top - bounds.top - bounds.height / 2;
-                    }
-                }
+                revealChapter(active?.desktopLink, tocContainer);
             };
             article.addEventListener('toggle', (event) => {
                 if (event.target.tagName === 'DETAILS') requestScrollUIUpdate();
@@ -752,6 +754,7 @@ const zenInit = () => {
             // A11y
             headerTocBtn.setAttribute('aria-expanded', 'true');
             drawerToc.removeAttribute('inert');
+            revealChapter(drawerTocNav?.querySelector('[aria-current]'), drawerTocNav?.parentElement);
             if (reopening) focusModal(drawerToc, drawerClose);
             else lockModal(drawerToc, closeDrawer, drawerClose, tocOverlay);
         };

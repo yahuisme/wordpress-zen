@@ -58,6 +58,7 @@ function wp_add_inline_style($handle, $css) { $GLOBALS['inline'][] = $css; }
 require ABSPATH . 'inc/options.php';
 require ABSPATH . 'inc/setup.php';
 require ABSPATH . 'inc/enqueue.php';
+require ABSPATH . 'inc/template-tags.php';
 $failures = 0;
 function check($condition, $label) {
     global $failures;

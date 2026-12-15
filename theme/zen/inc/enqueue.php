@@ -142,7 +142,7 @@ function zen_has_code_blocks() {
         return false;
     }
     $supports_visibility = function_exists('wp_render_block_visibility_support');
-    $pending = array($post->post_content);
+    $pending = array(zen_current_page_content($post));
     $seen_refs = array();
     $is_root = true;
     while ($pending) {

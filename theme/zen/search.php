@@ -1,7 +1,7 @@
 <?php
 get_header();
 global $wp_query;
-$zen_search_blank = trim(get_search_query(false)) === '';
+$zen_search_blank = zen_search_is_blank(get_search_query(false));
 ?>
 <header class="zen-search-heading<?php if ($zen_search_blank) echo ' zen-search-heading--blank'; ?>">
     <h1 class="screen-reader-text"><?php esc_html_e('搜索', 'zen'); ?></h1>

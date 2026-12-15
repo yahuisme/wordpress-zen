@@ -83,6 +83,30 @@ test('dirty state reflects real form changes and restoring originals becomes cle
     assert.equal(unloading(dom), false);
     dom.window.close();
 });
+test('edits made before admin.js loads stay visible and unsaved until reverted', () => {
+    const dom = boot(window => {
+        window.sessionStorage.setItem('zen-options-groups', JSON.stringify({ 'zen-footer': false }));
+        const field = window.document.getElementById('zen_footer_text');
+        field.focus();
+        field.value = 'early edit';
+        window.document.getElementById('zen_show_toc').checked = false;
+    });
+    try {
+        const { document } = dom.window;
+        const state = document.getElementById('zen-save-state');
+        assert.equal(state.textContent, state.dataset.dirty);
+        assert.equal(unloading(dom), true);
+        assert.equal(document.getElementById('zen-footer').open, true, 'do not collapse the active field');
+        assert.equal(document.activeElement.value, 'early edit');
+        edit(dom, 'zen_footer_text', '');
+        assert.equal(unloading(dom), true, 'the checkbox is still changed');
+        edit(dom, 'zen_show_toc', true, 'change');
+        assert.equal(state.textContent, state.dataset.clean);
+        assert.equal(unloading(dom), false);
+    } finally {
+        dom.window.close();
+    }
+});
 test('save status is shown only after its updater is active', () => {
     const dom = boot(window => {
         const state = window.document.getElementById('zen-save-state');

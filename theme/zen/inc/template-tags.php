@@ -1,6 +1,20 @@
 <?php
 if (!defined('ABSPATH')) exit;
 
+function zen_search_is_blank($query) {
+    return !preg_match('/\S/u', $query);
+}
+
+/** Use Core's page breaks and content_pagination filters before the Loop. */
+function zen_current_page_content($post) {
+    global $wp_query;
+    if (!str_contains($post->post_content, '<!--nextpage-->') && !has_filter('content_pagination')) {
+        return $post->post_content;
+    }
+    $data = $wp_query->generate_postdata($post);
+    return $data['pages'][$data['page'] - 1] ?? '';
+}
+
 function zen_content_page_links() {
     if (post_password_required()) return;
     wp_link_pages(array(
@@ -500,11 +514,11 @@ function zen_get_site_uptime() {
     $uptime = get_transient($cache_key);
     if (false === $uptime) {
         $start_date_str = zen_get_option('zen_site_start_date');
-        $start_timestamp = null;
+        $start = null;
 
         $timezone = wp_timezone();
         if (zen_valid_site_start_date($start_date_str)) {
-            $start_timestamp = DateTimeImmutable::createFromFormat('!Y-m-d', $start_date_str, $timezone)->getTimestamp();
+            $start = DateTimeImmutable::createFromFormat('!Y-m-d', $start_date_str, $timezone);
         } else {
             $first_posts = get_posts(array(
                 'numberposts' => 1,
@@ -516,27 +530,19 @@ function zen_get_site_uptime() {
                 'fields'      => 'ids',
             ));
             if (!empty($first_posts)) {
-                $post_time = get_post_time('U', true, $first_posts[0]);
-                if (false !== $post_time) $start_timestamp = (int) $post_time;
+                $start = get_post_datetime($first_posts[0], 'date', 'gmt');
             }
         }
 
-        $now = (new DateTimeImmutable('now', $timezone))->getTimestamp();
-        if (null !== $start_timestamp && $start_timestamp <= $now) {
-            $year = wp_date('Y', $start_timestamp, $timezone);
-            $days = max(1, (int) floor(($now - $start_timestamp) / DAY_IN_SECONDS));
-        } else {
-            $year = wp_date('Y', $now, $timezone);
-            $days = 1;
-        }
-
+        $today = new DateTimeImmutable('today', $timezone);
+        $start = $start ? $start->setTime(0, 0) : $today;
+        if ($start > $today) $start = $today;
         $uptime = array(
-            'year' => $year,
-            'days' => $days,
+            'year' => $start->format('Y'),
+            'days' => max(1, $start->diff($today)->days),
         );
-
-        // 缓存半天（12 小时），确保跨天自动更新天数
-        set_transient($cache_key, $uptime, 12 * HOUR_IN_SECONDS);
+        $expires = $today->modify('+1 day')->getTimestamp();
+        set_transient($cache_key, $uptime, max(1, $expires - time()));
     }
 
     return $uptime;

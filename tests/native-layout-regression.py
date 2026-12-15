@@ -36,7 +36,7 @@ content += '<h2 id="custom-size" style="font-size:40px;color:#aa3344">Explicit s
 content += '<figure class="wp-block-table"><table><tbody><tr><td>Table</td><td>Data</td></tr></tbody></table></figure><table id="standalone"><tbody><tr><td>Standalone</td></tr></tbody></table>'
 for align in ('alignwide', 'alignfull'):
     content += f'<figure id="{align}" class="wp-block-embed is-type-video wp-embed-aspect-16-9 wp-has-aspect-ratio {align}"><div class="wp-block-embed__wrapper"><iframe src="/embed.html" title="Local embed" width="560" height="315"></iframe></div></figure>'
-content += ''.join(f'<h2 id="section-{i}">Additional section {i}</h2>' for i in range(30))
+content += ''.join(f'<h2 id="section-{i}">Additional section {i}</h2>' for i in range(45))
 try:
     post = wp('post', 'create', '--post_type=post', '--post_status=publish', '--post_title=Native layout checks', '--comment_status=open', '--post_content=' + content, '--porcelain'); posts.append(post)
     plain = wp('post', 'create', '--post_type=post', '--post_status=publish', '--post_title=Plain startup', '--post_content=<p>No headings.</p>', '--porcelain'); posts.append(plain)
@@ -123,6 +123,18 @@ try:
                         }'''))
                         page.keyboard.press('Tab')
                         check('forward Tab wraps to drawer close', close.evaluate('e=>e===document.activeElement'))
+                        page.keyboard.press('Escape')
+                        page.locator('#section-10').evaluate('e=>e.scrollIntoView()')
+                        page.wait_for_function('document.querySelector("#drawer-toc-nav a[aria-current]")?.hash==="#section-10"')
+                        trigger.click()
+                        current = page.locator('#drawer-toc-nav a[aria-current]')
+                        check('opening a long drawer reveals the current section', current.evaluate("""e=>{
+                            const panel = e.closest('nav').parentElement.getBoundingClientRect();
+                            const box = e.getBoundingClientRect();
+                            return box.top >= panel.top && box.bottom <= panel.bottom;
+                        }"""))
+                        check('drawer chapter targets fit touch input', page.locator('#drawer-toc-nav a').evaluate_all(
+                            'links=>links.length>25 && links.every(a=>a.getBoundingClientRect().height>=44)'))
                 if name == 'plain':
                     check(f'{width}/plain no unused directory slot', page.locator('#header-toc-btn').evaluate('e=>e.getBoundingClientRect().width') == 0)
                 browser.close()

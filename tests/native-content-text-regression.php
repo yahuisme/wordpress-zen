@@ -108,11 +108,15 @@ try {
     content_native_check($schema['headline'] === html_entity_decode(wp_strip_all_tags($title), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 'native title becomes plain JSON-LD headline');
     content_native_check(get_the_title() === $title, 'JSON boundary cleanup does not alter public title filters');
     content_native_check(($schema['inLanguage'] ?? null) === get_bloginfo('language'), 'article language follows the native document language');
-    $paged_id = content_native_post(array('post_content' => '<p>First page.</p><!--nextpage--><p>Second page.</p>'));
+    $paged_id = content_native_post(array('post_content' => '<p>First page.</p><!--nextpage--><p>Second page.</p><pre><code>print(2)</code></pre>'));
     content_native_query($paged_id);
+    content_native_check(zen_meta_description() === 'First page.', 'first description stops at the native page break');
+    content_native_assets(false, 'code on a later page only');
     set_query_var('page', 2);
+    content_native_assets(true, 'current page contains code');
     $canonical = wp_get_canonical_url($paged_id);
     list($paged_schema) = content_native_schema();
+    content_native_check($paged_schema['description'] === 'Second page. print(2)' && zen_meta_description() === $paged_schema['description'], 'page two description and schema follow the current page without stale first-page text');
     content_native_check($canonical !== get_permalink($paged_id) && $paged_schema['mainEntityOfPage']['@id'] === $canonical, 'article JSON-LD uses the same canonical URL as Core on page two');
     content_native_query($id);
     $title_filter = static fn() => '<b>中文 &amp; title</b> &lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt; &quot;double&quot; &#039;single&#039;';
@@ -313,6 +317,8 @@ try {
     try {
         wp_set_post_tags($tagged_id, array((int) $test_tag['term_id']));
         content_native_query($tagged_id);
+        list($topic) = content_native_schema();
+        content_native_check(($topic['keywords'] ?? null) === array('Zen native tag fallback') && ($topic['articleSection'] ?? null) === zen_get_primary_category()->name, 'schema uses the visible tag and primary category');
         content_native_check(str_contains(content_native_single(), '#Zen native tag fallback'), 'native single renders a real assigned tag');
         $refuse_terms = static function ($terms, $post_id, $taxonomy) use ($tagged_id) {
             return $post_id === $tagged_id && $taxonomy === 'post_tag' ? new WP_Error('fixture', 'Terms unavailable') : $terms;
