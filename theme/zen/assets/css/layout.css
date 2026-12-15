@@ -534,6 +534,14 @@ body #drawer-toc.zen-modal-layer { z-index: 100001; }
     height: auto;
     border-radius: 8px;
 }
+@media screen and (min-width: 768px) and (hover: hover) and (pointer: fine) {
+    .zen-grayscale-images img:not(:where(:hover, :focus-visible, :focus-visible img, .zen-color, .zen-color *, .emoji, .wp-smiley, .wp-lightbox-overlay *)) {
+        filter: grayscale(1);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .zen-grayscale-images img { transition: filter 0.3s ease; }
+    }
+}
 .zen-article-notes {
     display: grid;
     gap: 6px;

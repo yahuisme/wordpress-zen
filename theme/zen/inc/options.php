@@ -23,6 +23,7 @@ function zen_option_schema() {
         'zen_show_post_navigation'  => array(1, 'zen_sanitize_checkbox', '上一篇 / 下一篇'),
         'zen_show_reading_progress' => array(1, 'zen_sanitize_checkbox', '阅读进度条'),
         'zen_show_back_to_top'      => array(1, 'zen_sanitize_checkbox', '返回顶部'),
+        'zen_grayscale_images'      => array(1, 'zen_sanitize_checkbox', '图片显示'),
         'zen_show_lightbox'         => array(1, 'zen_sanitize_checkbox', '图片灯箱'),
         'zen_show_search_shortcut'  => array(1, 'zen_sanitize_checkbox', '搜索快捷键'),
         'zen_show_footer_rss'       => array(1, 'zen_sanitize_checkbox', 'RSS'),
@@ -720,6 +721,7 @@ function zen_options_page_html() {
                     <?php zen_checkbox_field('zen_show_updated_date', $labels['zen_show_updated_date'], __('显示最后更新时间', 'zen'), $errors); ?>
                     <?php zen_checkbox_field('zen_show_tags', $labels['zen_show_tags'], __('显示文章底部标签', 'zen'), $errors); ?>
                     <?php zen_checkbox_field('zen_show_post_navigation', $labels['zen_show_post_navigation'], __('显示相邻文章导航', 'zen'), $errors); ?>
+                    <?php zen_checkbox_field('zen_grayscale_images', $labels['zen_grayscale_images'], __('正文图片黑白显示', 'zen'), $errors); ?>
                     <?php zen_checkbox_field('zen_show_lightbox', $labels['zen_show_lightbox'], __('放大查看正文中的图片', 'zen'), $errors); ?>
                     <?php zen_checkbox_field('zen_show_highlight', $labels['zen_show_highlight'], __('启用代码块语法高亮', 'zen'), $errors); ?>
                     <?php zen_checkbox_field('zen_show_reading_count', $labels['zen_show_reading_count'], __('显示文章浏览次数', 'zen'), $errors); ?>

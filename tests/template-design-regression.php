@@ -362,6 +362,15 @@ test('single title leads metadata and uses native featured image in a shared rea
     $GLOBALS['loop_left'] = 1;
     check(!str_contains(render('single.php'), '/real.jpg'), 'disabled featured image shown');
 });
+test('image display applies only to the article body and works without the lightbox', function () {
+    foreach (array(1, 0) as $enabled) {
+        $GLOBALS['options'] = array('zen_grayscale_images' => $enabled, 'zen_show_lightbox' => 0);
+        $GLOBALS['loop_left'] = 1;
+        $html = render('single.php');
+        check(str_contains($html, 'zen-grayscale-images') === (bool) $enabled, 'image display setting ignored');
+        if ($enabled) check((bool) preg_match('/<article\b[^>]*zen-grayscale-images/', $html), 'grayscale outside article');
+    }
+});
 test('table of contents keeps drawer and desktop IDs without a duplicate article trigger', function () {
     $html = single_fixture();
     foreach (array('toc-container', 'toc-nav', 'toc-overlay', 'drawer-toc', 'drawer-toc-title', 'drawer-toc-close', 'drawer-toc-nav', 'post-content') as $id) check(str_contains($html, 'id="' . $id . '"'), 'missing TOC contract ' . $id);

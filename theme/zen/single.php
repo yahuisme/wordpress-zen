@@ -76,7 +76,7 @@ get_header(null, array('zen_show_toc' => $zen_show_toc));
         echo $zen_prefix; // Already rendered by the native template pipeline.
     }
     ?>
-    <article id="post-content" class="focus:outline-none entry-content">
+    <article id="post-content" class="focus:outline-none entry-content<?php if (zen_get_option('zen_grayscale_images')) echo ' zen-grayscale-images'; ?>">
         <?php if ($zen_show_toc) echo $zen_content; else the_content(); ?>
     </article>
     <?php zen_content_page_links(); ?>

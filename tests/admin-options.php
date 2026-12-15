@@ -100,7 +100,7 @@ test('retired design and attribution controls are neither saved nor reset', func
     $GLOBALS['options'] = array();
 });
 test('new installations use conservative defaults and explicit legacy values survive', function () {
-    foreach (array('zen_copyright_license' => 'none', 'zen_show_reading_count' => 0, 'zen_show_footer_rss' => 1, 'zen_reading_width' => 800, 'zen_excerpt_length' => 60, 'zen_list_style' => 'standard', 'zen_show_site_intro' => 1, 'zen_show_latest_card' => 1, 'zen_show_featured_image' => 1) as $key => $default) {
+    foreach (array('zen_copyright_license' => 'none', 'zen_show_reading_count' => 0, 'zen_show_footer_rss' => 1, 'zen_reading_width' => 800, 'zen_excerpt_length' => 60, 'zen_list_style' => 'standard', 'zen_show_site_intro' => 1, 'zen_show_latest_card' => 1, 'zen_show_featured_image' => 1, 'zen_grayscale_images' => 1) as $key => $default) {
         expect(zen_get_option($key) === $default, "$key default differs");
     }
     foreach (array('zen_copyright_license' => 'cc-by-nc-sa-4.0', 'zen_show_reading_count' => 1, 'zen_show_footer_rss' => 0, 'zen_reading_width' => '768', 'zen_excerpt_length' => '150') as $key => $legacy) {
@@ -378,12 +378,14 @@ test('option descriptions use short copy without terminal punctuation', function
         'zen_show_site_intro' => '在文章索引首页显示 WordPress 站点副标题',
         'zen_show_latest_card' => '在文章索引首页以卡片展示最新公开文章',
         'zen_show_featured_image' => '在文章页展示原生特色图',
+        'zen_grayscale_images' => '正文图片黑白显示',
         'zen_show_lightbox' => '放大查看正文中的图片',
         'zen_show_reading_count' => '显示文章浏览次数',
         'zen_show_footer_rss' => '在页脚菜单中补充 RSS 订阅链接',
     ) as $key => $description) {
         expect(trim($xpath->evaluate('string(//label[@for="' . $key . '"])')) === $description, "$key copy differs");
     }
+    expect($xpath->evaluate('string(//tr[.//input[@id="zen_show_lightbox"]]/preceding-sibling::tr[1]/th[@id="zen_grayscale_images_label"])') === '图片显示', 'image display must precede lightbox');
     $descriptions = $xpath->query('//*[@id="zen-options-form"]//*[contains(concat(" ", normalize-space(@class), " "), " description ")]|//*[@id="zen-options-form"]//label[input[@type="checkbox"]]');
     expect($descriptions->length >= 25, 'descriptions missing');
     foreach ($descriptions as $element) {
