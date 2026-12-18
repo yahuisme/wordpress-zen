@@ -9,7 +9,7 @@ get_header(null, array('zen_show_toc' => $zen_show_toc));
 
 <div class="zen-reading-shell">
     <header class="zen-article-header">
-        <h1 class="zen-article-title"><?php echo esc_html(zen_post_title()); ?></h1>
+        <h1 id="zen-article-title" class="zen-article-title"><?php echo esc_html(zen_post_title()); ?></h1>
         <?php $zen_deck = !$zen_locked && has_excerpt() ? zen_display_excerpt(get_the_excerpt()) : ''; ?>
         <?php if ($zen_deck !== '') : ?><p class="zen-article-deck"><?php echo $zen_deck; // Escaped by zen_display_excerpt(). ?></p><?php endif; ?>
         <div class="zen-post-meta">
@@ -60,8 +60,10 @@ get_header(null, array('zen_show_toc' => $zen_show_toc));
         ob_start();
         the_content();
         $zen_content = ob_get_clean();
-        $zen_tags = new WP_HTML_Tag_Processor($zen_content);
-        while ($zen_tags->next_tag()) {
+        // Skip tokenizing long articles with no candidate headings. Verify matches with Core.
+        $zen_tags = stripos($zen_content, '<h2') !== false || stripos($zen_content, '<h3') !== false
+            ? new WP_HTML_Tag_Processor($zen_content) : null;
+        while ($zen_tags && $zen_tags->next_tag()) {
             if (in_array($zen_tags->get_tag(), array('H2', 'H3'), true)) {
                 $zen_header_tags = new WP_HTML_Tag_Processor($zen_prefix);
                 while ($zen_header_tags->next_tag('BUTTON')) {
@@ -76,7 +78,7 @@ get_header(null, array('zen_show_toc' => $zen_show_toc));
         echo $zen_prefix; // Already rendered by the native template pipeline.
     }
     ?>
-    <article id="post-content" class="focus:outline-none entry-content<?php if (zen_get_option('zen_grayscale_images')) echo ' zen-grayscale-images'; ?>">
+    <article id="post-content" aria-labelledby="zen-article-title" class="focus:outline-none entry-content<?php if (zen_get_option('zen_grayscale_images')) echo ' zen-grayscale-images'; ?>">
         <?php if ($zen_show_toc) echo $zen_content; else the_content(); ?>
     </article>
     <?php zen_content_page_links(); ?>

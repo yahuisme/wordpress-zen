@@ -34,6 +34,7 @@ $failures = 0;
 foreach (array(
     'visible heading' => array('<h2>Visible heading</h2><p>Body</p>', true),
     'filtered heading' => array('<div><h3 class="dynamic">Rendered block</h3></div>', true),
+    'uppercase heading' => array('<H3>Section</H3>', true),
     'plain article' => array('<p>No headings</p>', false),
     'escaped code' => array('<pre>&lt;h2&gt;not a heading&lt;/h2&gt;</pre>', false),
     'protected body' => array('<form class="post-password-form"><p>Password required</p></form>', false),
@@ -51,5 +52,5 @@ foreach (array(
     echo ($passed ? 'PASS ' : 'FAIL ') . $label . "\n";
     $failures += !$passed;
 }
-echo "TOC_STARTUP_COMPLETE 7 checks, $failures failures\n";
+echo "TOC_STARTUP_COMPLETE 8 checks, $failures failures\n";
 exit($failures ? 1 : 0);

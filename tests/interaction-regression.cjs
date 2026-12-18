@@ -885,6 +885,8 @@ test('Core lightbox images keep native ownership while plain images retain Zen c
             <figure class="wp-block-image wp-lightbox-container"><img id="core" src="/core.jpg" alt="Core" tabindex="-1" role="img" aria-label="Native image"><button>Expand</button></figure>
             <figure class="wp-lightbox-container"><img id="core-bare" src="/bare.jpg" alt="Bare"></figure>
             <a href="/linked.jpg"><img id="linked" src="/linked.jpg" alt="Link"></a>
+            <img class="emoji" alt="🌱"><img class="wp-smiley" alt=":)">
+            <img role="presentation" alt=""><img role="none" alt="">
             <img id="plain" src="/plain.jpg" alt="Plain">
         </article>
         <div id="lightbox" class="hidden"><button id="lightbox-close">Close</button><img id="lightbox-img"></div>`);
@@ -895,7 +897,7 @@ test('Core lightbox images keep native ownership while plain images retain Zen c
     assert.equal(bare.hasAttribute('tabindex'), false);
     assert.equal(bare.hasAttribute('role'), false);
     assert.equal(bare.hasAttribute('aria-label'), false);
-    for (const image of [core, bare, document.getElementById('linked')]) {
+    for (const image of document.querySelectorAll('.entry-content img:not(#plain)')) {
         assert.equal(image.classList.contains('cursor-zoom-in'), false);
         const click = new window.MouseEvent('click', { bubbles: true, cancelable: true });
         image.dispatchEvent(click);

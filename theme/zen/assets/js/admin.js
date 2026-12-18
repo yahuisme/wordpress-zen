@@ -182,7 +182,12 @@
             });
         });
         function clearSubmission() { submission = null; }
-        window.addEventListener('pageshow', clearSubmission);
+        window.addEventListener('pageshow', function (event) {
+            // History can restore form values without firing input/change.
+            if (!event.persisted) return clearSubmission();
+            syncPreset();
+            refresh();
+        });
         document.addEventListener('click', clearSubmission, true);
         document.addEventListener('keydown', function (event) {
             // A held save shortcut must not revoke a pending native save exemption.

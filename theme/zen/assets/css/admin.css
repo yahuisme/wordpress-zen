@@ -23,6 +23,14 @@
 .zen-options #zen-save-state {
     color: #50575e;
 }
+/* Reserve the final controls while WordPress loads the settings script. */
+.js .zen-options :is(#zen-save-state, #zen-width-presets)[hidden] {
+    display: block;
+    visibility: hidden;
+}
+.js .zen-options #zen-save-state[hidden]::before {
+    content: attr(data-clean);
+}
 .zen-options .zen-save-bar [form="zen-reset-form"] {
     margin-inline-start: auto;
 }
@@ -101,9 +109,14 @@
     width: 200px;
     max-width: 100%;
 }
+.zen-options .zen-width-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
 .zen-options #zen_reading_width_preset {
-    margin-inline-end: 8px;
-    margin-block-end: 8px;
+    width: 8em;
 }
 .zen-options input.small-text {
     width: 80px;

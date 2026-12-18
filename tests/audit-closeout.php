@@ -8,7 +8,7 @@ require __DIR__ . '/html-api-bootstrap.php';
 require ABSPATH . 'inc/template-tags.php';
 $cache = array(); $counts = array(); $post_id = 42; $logged_in = false;
 function zen_get_option($key) { return $key === 'zen_show_reading_count' ? true : ($GLOBALS['footer_options'][$key] ?? ''); }
-function is_singular($type) { return true; }
+function is_singular($type = '') { return $GLOBALS['singular_view'] ?? true; }
 function is_preview() { return false; }
 function is_feed() { return false; }
 function is_user_logged_in() { return $GLOBALS['logged_in']; }
@@ -73,6 +73,12 @@ function get_page_by_path($path, $output, $type) {
     return $path === 'about' && $type === array('page') ? ($GLOBALS['about_page'] ?? null) : null;
 }
 function wp_footer() {}
+$GLOBALS['footer_options']['zen_show_lightbox'] = 1;
+foreach ([[false, false], [true, true], [true, false]] as [$singular_view, $locked]) {
+    ob_start(); require ABSPATH . 'footer.php'; $rendered = ob_get_clean();
+    check(str_contains($rendered, 'id="lightbox"') === ($singular_view && !$locked), 'lightbox only on readable singular pages');
+}
+unset($singular_view, $locked);
 ob_start(); require dirname(__DIR__) . '/theme/zen/footer.php'; $html = ob_get_clean();
 check(str_contains($html, 'Since 2022 · 123 Days'), 'rendered dynamic English footer');
 check(str_contains($html, '&lt;Fixture&gt;'), 'footer escaping retained');
@@ -113,7 +119,7 @@ function get_locale() { return 'zh_CN'; }
 function get_header() {}
 function get_footer() {}
 function __($value, $domain = '') { return $value; }
-function post_password_required() { return false; }
+function post_password_required() { return $GLOBALS['locked'] ?? false; }
 function the_title() { echo 'Archive'; }
 function get_option($key, $default = false) { return $default; }
 function is_multisite() { return false; }

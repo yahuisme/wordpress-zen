@@ -54,7 +54,7 @@
     </div>
 </footer>
 
-<?php if (zen_get_option('zen_show_lightbox')) : ?>
+<?php if (is_singular() && zen_get_option('zen_show_lightbox') && !post_password_required()) : ?>
 <div id="lightbox"
      role="dialog"
      aria-modal="true"

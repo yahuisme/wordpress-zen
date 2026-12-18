@@ -41,7 +41,8 @@ with sync_playwright() as p:
     group = Path('/proc/self/cgroup').read_text()
     scope = Path('/sys/fs/cgroup') / group.strip().split('::', 1)[1].lstrip('/')
     assert any((a / 'memory.max').is_file()
-               and (a / 'memory.max').read_text().strip() == '4294967296'
+               and (limit := (a / 'memory.max').read_text().strip()).isdigit()
+               and int(limit) <= 4294967296
                and (a / 'memory.swap.max').read_text().strip() == '0'
                for a in [scope, *scope.parents])
     processes = browser.new_browser_cdp_session().send('SystemInfo.getProcessInfo')['processInfo']
@@ -191,8 +192,11 @@ with sync_playwright() as p:
         page.set_viewport_size({'width': width, 'height': 900})
         page.evaluate('document.querySelectorAll(".CodeMirror").forEach(e=>e.CodeMirror.refresh())')
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), width
-        width_controls = page.locator('#zen_reading_width_preset').evaluate('''e=>{const a=e.getBoundingClientRect(),b=document.querySelector('#zen_reading_width').getBoundingClientRect();return Math.max(b.left-a.right,b.top-a.bottom)}''')
-        assert width_controls >= 7, (width, width_controls)
+        preset = page.locator('#zen_reading_width_preset').bounding_box()
+        number = page.locator('#zen_reading_width').bounding_box()
+        assert abs(preset['y'] - number['y']) < 3, (width, preset, number)
+        assert number['x'] - preset['x'] - preset['width'] >= 7, (width, preset, number)
+
         save_box = page.locator('#zen_save_top').bounding_box()
         reset_box = page.locator('[form="zen-reset-form"]').bounding_box()
         status_box = page.locator('#zen-save-state').bounding_box()

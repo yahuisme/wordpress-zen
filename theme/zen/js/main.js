@@ -407,7 +407,9 @@ const zenInit = () => {
     if (lightbox && lightboxImg) {
         const closeBtn = document.getElementById('lightbox-close');
         const images = document.querySelectorAll('.entry-content img, .wp-block-image img');
-        const nativeImageOwner = 'a, button, summary, label, img[usemap], [role="button"] img, [role="link"] img, .wp-lightbox-container, .wp-block-cover__image-background, [aria-hidden="true"]';
+        const nativeImageOwner = 'a, button, summary, label, img[usemap], [role="button"] img, [role="link"] img, ' +
+            'img.emoji, img.wp-smiley, img[role="presentation"], img[role="none"], ' +
+            '.wp-lightbox-container, .wp-block-cover__image-background, [aria-hidden="true"]';
         let lightboxTrigger;
 
         images.forEach(img => {

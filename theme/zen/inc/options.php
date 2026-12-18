@@ -668,15 +668,17 @@ function zen_options_page_html() {
                         <tr>
                             <th scope="row"><label for="zen_reading_width"><?php echo esc_html($labels['zen_reading_width']); ?></label></th>
                             <td>
-                                <span id="zen-width-presets" hidden>
-                                    <select id="zen_reading_width_preset" aria-label="<?php echo esc_attr(__('选择正文宽度', 'zen')); ?>" aria-describedby="zen-reading-width-help">
-                                        <?php foreach (array(600, 720, 768, 800, 960) as $width) : ?>
-                                            <option value="<?php echo esc_attr($width); ?>"><?php echo esc_html($width . ' px'); ?></option>
-                                        <?php endforeach; ?>
-                                        <option value="custom"><?php esc_html_e('自定义', 'zen'); ?></option>
-                                    </select>
-                                </span>
-                                <input type="number" name="zen_reading_width" id="zen_reading_width" value="<?php echo esc_attr($reading_width); ?>" min="600" max="960" step="1" required class="small-text"<?php zen_option_description('zen_reading_width', $errors, 'zen-reading-width-help'); ?>> px
+                                <div class="zen-width-controls">
+                                    <span id="zen-width-presets" hidden>
+                                        <select id="zen_reading_width_preset" aria-label="<?php echo esc_attr(__('选择正文宽度', 'zen')); ?>" aria-describedby="zen-reading-width-help">
+                                            <?php foreach (array(600, 720, 768, 800, 960) as $width) : ?>
+                                                <option value="<?php echo esc_attr($width); ?>"><?php echo esc_html($width . ' px'); ?></option>
+                                            <?php endforeach; ?>
+                                            <option value="custom"><?php esc_html_e('自定义', 'zen'); ?></option>
+                                        </select>
+                                    </span>
+                                    <input type="number" name="zen_reading_width" id="zen_reading_width" value="<?php echo esc_attr($reading_width); ?>" min="600" max="960" step="1" required class="small-text"<?php zen_option_description('zen_reading_width', $errors, 'zen-reading-width-help'); ?>> px
+                                </div>
                                 <p class="description" id="zen-reading-width-help"><?php printf(esc_html__('可设为 600–960px，默认 %dpx，扣除页面留白后最宽 936px', 'zen'), zen_get_option_defaults()['zen_reading_width']); ?></p>
                                 <?php zen_option_error('zen_reading_width', $errors); ?>
                             </td>
@@ -713,7 +715,7 @@ function zen_options_page_html() {
                         </select><p class="description" id="zen-list-style-help"><?php esc_html_e('紧凑模式隐藏列表摘要', 'zen'); ?></p><?php zen_option_error('zen_list_style', $errors); ?></td></tr>
                     <tr><th scope="row"><label for="zen_excerpt_length"><?php echo esc_html($labels['zen_excerpt_length']); ?></label></th>
                         <td><input type="number" name="zen_excerpt_length" id="zen_excerpt_length" value="<?php echo esc_attr(zen_get_option('zen_excerpt_length')); ?>" min="1" max="300" step="1" required class="small-text"<?php zen_option_description('zen_excerpt_length', $errors, 'zen-excerpt-length-help'); ?>> 字
-                        <p class="description" id="zen-excerpt-length-help"><?php printf(esc_html__('默认 %d 字（1–300 字）', 'zen'), zen_get_option_defaults()['zen_excerpt_length']); ?></p><?php zen_option_error('zen_excerpt_length', $errors); ?></td></tr>
+                        <p class="description" id="zen-excerpt-length-help"><?php printf(esc_html__('默认 %d 字（1–300 字），也用于最新文章卡片和文章页手写摘要', 'zen'), zen_get_option_defaults()['zen_excerpt_length']); ?></p><?php zen_option_error('zen_excerpt_length', $errors); ?></td></tr>
                 </table></div>
             </details>
             <details class="zen-options-group" id="zen-post" open>
@@ -750,7 +752,7 @@ function zen_options_page_html() {
                         <p class="description" id="zen-footer-text-help"><?php esc_html_e('支持安全 HTML，留空不显示', 'zen'); ?></p><?php zen_option_error('zen_footer_text', $errors); ?></td></tr>
                     <tr><th scope="row"><label for="zen_site_start_date"><?php echo esc_html($labels['zen_site_start_date']); ?></label></th>
                         <td><input type="text" name="zen_site_start_date" id="zen_site_start_date" value="<?php echo esc_attr(zen_get_option('zen_site_start_date')); ?>" placeholder="<?php echo esc_attr(__('例如：2022-07-01', 'zen')); ?>" class="regular-text" pattern="\d{4}-\d{2}-\d{2}" autocomplete="off"<?php zen_option_description('zen_site_start_date', $errors, 'zen-start-date-help'); ?>>
-                        <p class="description" id="zen-start-date-help"><?php esc_html_e('填写 YYYY-MM-DD，不晚于今天，留空按首篇公开文章计算', 'zen'); ?></p><?php zen_option_error('zen_site_start_date', $errors); ?></td></tr>
+                        <p class="description" id="zen-start-date-help"><?php esc_html_e('用于首页和页脚，格式 YYYY-MM-DD，不晚于今天，留空按首篇公开文章计算', 'zen'); ?></p><?php zen_option_error('zen_site_start_date', $errors); ?></td></tr>
                     <?php zen_checkbox_field('zen_show_footer_rss', $labels['zen_show_footer_rss'], __('在页脚菜单中补充 RSS 订阅链接', 'zen'), $errors); ?>
                 </table></div>
             </details>

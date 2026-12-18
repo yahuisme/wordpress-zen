@@ -129,6 +129,7 @@ try {
     $canonical = wp_get_canonical_url($paged_id);
     list($paged_schema) = content_native_schema();
     content_native_check($paged_schema['description'] === 'Second page. print(2)' && zen_meta_description() === $paged_schema['description'], 'page two description and schema follow the current page without stale first-page text');
+    content_native_check(($paged_schema['url'] ?? '') === $canonical && ($paged_schema['@id'] ?? '') === $canonical . '#post-content', 'structured data identifies the current page and article');
     content_native_check($canonical !== get_permalink($paged_id) && $paged_schema['mainEntityOfPage']['@id'] === $canonical, 'article JSON-LD uses the same canonical URL as Core on page two');
     content_native_query($id);
     $title_filter = static fn() => '<b>中文 &amp; title</b> &lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt; &quot;double&quot; &#039;single&#039;';

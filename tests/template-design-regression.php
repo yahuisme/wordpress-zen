@@ -352,6 +352,7 @@ function single_fixture() {
 }
 test('single title leads metadata and uses native featured image in a shared reading shell', function () {
     $html = single_fixture();
+    check(str_contains($html, 'id="zen-article-title"') && str_contains($html, 'aria-labelledby="zen-article-title"'), 'article is named by its visible heading');
     check(strpos($html, '<h1') < strpos($html, 'zen-post-meta'), 'title is not before metadata');
     check(str_contains($html, 'zen-reading-shell'), 'shared reading width wrapper missing');
     check(count($GLOBALS['thumbnail_calls']) === 1 && $GLOBALS['thumbnail_calls'][0][0] === 'large', 'native large featured image not delegated');

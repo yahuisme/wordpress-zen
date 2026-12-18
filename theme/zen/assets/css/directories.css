@@ -10,7 +10,6 @@
     letter-spacing: 0.12em;
     text-transform: uppercase;
 }
-.zen-links-heading .zen-directory-kicker { font-size: 0.75rem; }
 .zen-directory-title {
     color: var(--zen-text);
     font: 500 clamp(2.25rem, 6vw, 3.75rem)/1.08 var(--zen-font-heading);
@@ -346,7 +345,6 @@
 
 @media (max-width: 640px) {
     .zen-directory-heading { padding-block-end: 32px; }
-    .zen-links-heading .zen-directory-title { font-size: 2rem; }
     .zen-archives-directory { margin-block-start: 28px; }
     .zen-archive-group[open] > .zen-archive-year-head { margin-block-end: 16px; }
     .zen-archive-list { margin-inline-start: 0; }

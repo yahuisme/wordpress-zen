@@ -177,6 +177,23 @@ test('presets update the single submitted width while custom selection alone sta
     assert.equal(unloading(dom), false);
     dom.window.close();
 });
+test('history restoration updates the preset and save state without resetting the baseline', () => {
+    const dom = boot();
+    const { window } = dom;
+    const field = window.document.getElementById('zen_reading_width');
+    const preset = window.document.getElementById('zen_reading_width_preset');
+    const state = window.document.getElementById('zen-save-state');
+    field.value = '733';
+    window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted: true }));
+    assert.equal(preset.value, 'custom');
+    assert.equal(state.textContent, state.dataset.dirty);
+    assert.equal(unloading(dom), true);
+    field.value = field.defaultValue;
+    window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted: true }));
+    assert.equal(preset.value, field.value);
+    assert.equal(state.textContent, state.dataset.clean);
+    dom.window.close();
+});
 test('a native preset selection snapshots the form only after applying the width', () => {
     const snapshots = [];
     const dom = boot(window => {

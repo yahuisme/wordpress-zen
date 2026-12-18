@@ -187,6 +187,7 @@ seo_context('post', array('title' => 'Queried article', 'thumbnail' => true));
 $GLOBALS['post'] = (object) array('ID' => 100);
 $data = seo_schema(seo_output());
 seo_check(($data['headline'] ?? null) === 'Queried article', 'schema follows the queried article even when a plugin changes the global post');
+seo_check(($data['url'] ?? '') === 'https://example.test/article/' && ($data['@id'] ?? '') === 'https://example.test/article/#post-content', 'article identity resolves to its visible body');
 seo_check(($data['mainEntityOfPage']['@id'] ?? null) === 'https://example.test/article/' && ($data['datePublished'] ?? null) === '2026-09-01T12:00:00+00:00' && ($data['dateModified'] ?? null) === '2026-09-02T12:00:00+00:00', 'queried article supplies its own URL and dates');
 seo_check(!array_key_exists('image', $data ?? array()), 'missing or stale attachment URL does not emit a false schema image');
 seo_context('post', array('author' => 'Ink &amp; paper'));

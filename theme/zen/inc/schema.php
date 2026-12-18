@@ -194,17 +194,20 @@ function zen_json_ld() {
         $post = get_queried_object();
 
         $author_id = $post->post_author;
+        $canonical = wp_get_canonical_url($post) ?: get_permalink($post);
         $headline = trim(html_entity_decode(wp_strip_all_tags(get_the_title($post)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         $payload = array(
             '@context' => 'https://schema.org',
             '@type' => 'BlogPosting',
+            '@id' => explode('#', $canonical, 2)[0] . '#post-content',
+            'url' => $canonical,
             'headline' => $headline !== '' ? $headline : __('无标题', 'zen'),
             'inLanguage' => get_bloginfo('language'),
             'datePublished' => get_the_date('c', $post),
             'dateModified' => get_the_modified_date('c', $post),
             'mainEntityOfPage' => array(
                 '@type' => 'WebPage',
-                '@id' => wp_get_canonical_url($post) ?: get_permalink($post),
+                '@id' => $canonical,
             ),
             'author' => array(
                 '@type' => 'Person',
