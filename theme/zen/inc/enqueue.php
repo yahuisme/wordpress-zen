@@ -96,7 +96,7 @@ add_action('wp_body_open', 'zen_print_home_pond');
 
 function zen_enqueue_directory_styles($template) {
     // Match the resolved template so slug-based pages work without a saved template option.
-    if (in_array(basename($template), array('archive.php', 'search.php', '404.php', 'page-archives.php', 'page-tags.php', 'page-links.php', 'page-notes.php'), true)) {
+    if (in_array(basename($template), array('archive.php', 'search.php', '404.php', 'page.php', 'page-archives.php', 'page-tags.php', 'page-links.php', 'page-notes.php'), true)) {
         add_action('wp_enqueue_scripts', static function () {
             $file = '/assets/css/directories.css';
             wp_enqueue_style('zen-directories-style', get_template_directory_uri() . $file, array('zen-layout-style'), filemtime(get_template_directory() . $file));

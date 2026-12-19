@@ -6,6 +6,7 @@
 .zen-directory-kicker {
     margin-block-end: 12px;
     color: var(--zen-muted);
+    overflow-wrap: anywhere;
     font: 400 0.875rem/1.7 var(--zen-font-body);
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -64,8 +65,18 @@
     .zen-notes-board .comment-form > :is(.comment-form-author, .comment-form-email) { grid-column: auto; }
 }
 
-/* The archive is a date-first index; native details work without script. */
+/* Keep the reading measure at the directory's leading edge. Wide blocks still
+   break out from the site center, not from the narrower text column. */
+.zen-page-shell { margin-inline-start: 0; }
+.zen-page-body > .alignwide { --zen-block-width: min(100vw - 16px, var(--zen-content-width)); }
+.zen-page-body > .alignfull { --zen-block-width: 100cqw; }
+.zen-page-shell .zen-page-body > :is(.alignwide, .alignfull) {
+    margin-inline-start: calc((min(100cqw, var(--zen-content-width)) - var(--zen-block-width)) / 2 - var(--zen-gutter)) !important;
+}
+.zen-page-body,
 .zen-archives-directory { margin-block-start: 48px; }
+
+/* The archive is a date-first index; native details work without script. */
 .zen-archive-group + .zen-archive-group { margin-block-start: 40px; }
 .zen-archive-group[hidden],
 :is(.zen-tags-directory, .zen-links-directory, #zen-notes-entries) > [hidden],
@@ -345,6 +356,7 @@
 
 @media (max-width: 640px) {
     .zen-directory-heading { padding-block-end: 32px; }
+    .zen-page-body,
     .zen-archives-directory { margin-block-start: 28px; }
     .zen-archive-group[open] > .zen-archive-year-head { margin-block-end: 16px; }
     .zen-archive-list { margin-inline-start: 0; }

@@ -53,18 +53,18 @@ foreach (array(600, 900, 1920, 0, '') as $legacy) {
     $GLOBALS['options']['zen_content_width'] = $legacy;
     verify(str_contains(zen_design_variables(zen_reading_width()), '--zen-content-width:1000px'), 'legacy site width cannot override the fixed layout: ' . var_export($legacy, true));
 }
-verify(!isset($GLOBALS['styles']['zen-directories-style']), 'ordinary pages do not enqueue the secondary-page stylesheet');
+verify(!isset($GLOBALS['styles']['zen-directories-style']), 'secondary-page styles wait for template selection');
 $template_hook = $GLOBALS['hooks']['template_include'][0] ?? null;
 verify(is_callable($template_hook), 'secondary-page stylesheet follows the resolved template');
 if (is_callable($template_hook)) {
     $default_hooks = $GLOBALS['hooks']['wp_enqueue_scripts'];
-    foreach (array('index.php', 'page.php', 'single.php', 'archive.php', 'search.php', '404.php', 'page-archives.php', 'page-tags.php', 'page-links.php', 'page-notes.php') as $i => $file) {
+    foreach (array('index.php', 'single.php', 'page.php', 'archive.php', 'search.php', '404.php', 'page-archives.php', 'page-tags.php', 'page-links.php', 'page-notes.php') as $file) {
         $GLOBALS['hooks']['wp_enqueue_scripts'] = $default_hooks;
         unset($GLOBALS['styles']['zen-directories-style']);
         $template = ABSPATH . $file;
         verify($template_hook($template) === $template, "$file keeps the native template selection");
         foreach ($GLOBALS['hooks']['wp_enqueue_scripts'] as $enqueue) $enqueue();
-        verify(($GLOBALS['styles']['zen-directories-style'][1] ?? null) === ($i < 3 ? null : array('zen-layout-style')), "$file loads secondary styles only where used");
+        verify(($GLOBALS['styles']['zen-directories-style'][1] ?? null) === (in_array($file, array('index.php', 'single.php'), true) ? null : array('zen-layout-style')), "$file loads secondary styles only where used");
     }
 }
 verify(isset($GLOBALS['hooks']['block_editor_settings_all']), 'editor receives saved width settings');

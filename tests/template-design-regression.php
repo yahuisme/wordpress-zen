@@ -629,12 +629,19 @@ test('guestbook places one native form before existing comments and uses distinc
     check(str_contains($html, 'id="zen-notes-entries"') && str_contains($html, 'hidden aria-controls="zen-notes-entries" data-zen-directory-batch="20"'), 'guestbook must reveal twenty threads at a time without hiding the native list in PHP');
     unset($GLOBALS['comments_open'], $GLOBALS['has_comments']);
 });
-test('native page uses same reading wrapper and split navigation', function () {
-    $GLOBALS['loop_left'] = 1;
-    $GLOBALS['split_calls'] = array();
-    $html = render('page.php');
-    check(str_contains($html, 'zen-reading-shell') && str_contains($html, 'zen-article-header'), 'page reading hierarchy missing');
-    check(count($GLOBALS['split_calls']) === 1 && str_contains($html, 'entry-content'), 'native content/split contract lost');
+test('default pages share directory headings but keep native reading content and split navigation', function () {
+    $GLOBALS['fixture_title'] = '关于 & 记录';
+    foreach (array('about' => 'About', 'my-projects' => 'My Projects', str_repeat('x', 33) => 'Page', '%e5%85%b3' => 'Page', '' => 'Page') as $slug => $label) {
+        $GLOBALS['page_slug'] = $slug;
+        $GLOBALS['loop_left'] = 1;
+        $GLOBALS['split_calls'] = array();
+        $html = render('page.php');
+        check(str_contains($html, 'zen-directory-heading') && str_contains($html, 'class="zen-directory-kicker" lang="en" aria-hidden="true">' . $label . '</p>'), "missing directory heading for '$slug'");
+        check(substr_count($html, '<h1') === 1 && str_contains($html, '<h1 class="zen-directory-title">关于 &amp; 记录</h1>'), 'page title must be escaped once');
+        check((bool) preg_match('/<\/header>\s*<div class="zen-reading-shell zen-page-shell">\s*<article[^>]*entry-content[^>]*>\s*<p>正文内容<\/p>/', $html), 'page body must remain reading content, not an intro');
+        check(count($GLOBALS['split_calls']) === 1, 'native split contract lost');
+    }
+    unset($GLOBALS['fixture_title'], $GLOBALS['page_slug']);
 });
 function get_bookmarks($args) { return $GLOBALS['bookmarks'] ?? array(); }
 function wp_parse_url($url, $component = -1) { return parse_url($url, $component); }
@@ -714,7 +721,9 @@ function get_transient($key) {
     if ($key === zen_uptime_cache_key()) return array('year' => '2020', 'days' => 2200);
     return $GLOBALS['transients'][$key] ?? false;
 }
-function get_post_field($field, $id, $context) { return ''; }
+function get_post_field($field, $id, $context) {
+    return $field === 'post_name' ? ($GLOBALS['page_slug'] ?? '') : '';
+}
 test('archive directory has one open disclosure per year and static month headings', function () {
     $GLOBALS['transients'][zen_archive_cache_key()] = array(
         array('id' => 8, 'url' => '/post/8', 'title' => '同月的另一篇文章', 'year' => '2026', 'date' => '2026-10-19'),
