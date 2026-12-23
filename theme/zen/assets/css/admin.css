@@ -69,6 +69,12 @@
     outline: 2px solid #2271b1;
     outline-offset: -2px;
 }
+.zen-options .zen-group-change {
+    margin-inline-start: 12px;
+    color: #8a4b00;
+    font-size: 13px;
+    font-weight: 400;
+}
 .zen-options .zen-group-content {
     padding: 0 24px 16px;
 }

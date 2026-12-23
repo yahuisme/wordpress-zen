@@ -11,11 +11,11 @@ if (strlen($zen_slug) > 32 || !preg_match('/^[a-z]+(?:-[a-z]+)*$/i', $zen_slug) 
 ?>
 <header class="zen-directory-heading">
     <p class="zen-directory-kicker" lang="en" aria-hidden="true"><?php echo esc_html($zen_label); ?></p>
-    <h1 class="zen-directory-title"><?php echo esc_html($zen_title); ?></h1>
+    <h1 id="zen-page-title" class="zen-directory-title"><?php echo esc_html($zen_title); ?></h1>
 </header>
 
 <div class="zen-reading-shell zen-page-shell">
-    <article class="zen-page-body focus:outline-none entry-content">
+    <article aria-labelledby="zen-page-title" class="zen-page-body focus:outline-none entry-content">
         <?php the_content(); ?>
     </article>
 

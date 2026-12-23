@@ -117,7 +117,7 @@ function seo_check($condition, $message) {
     }
 }
 
-function get_query_var($key) { return ''; }
+function get_query_var($key) { return $GLOBALS['seo_context'][$key] ?? ''; }
 function has_blocks($content) { return str_contains($content, '<!-- wp:'); }
 function has_filter($hook) { return false; }
 function zen_get_option($key) { return $GLOBALS['seo_context'][$key] ?? true; }
@@ -247,6 +247,12 @@ seo_context('404');
 seo_check(null === seo_meta(seo_output()), '404 omits unrelated site description');
 seo_context('home');
 seo_check('Quiet Site - A reading journal' === seo_meta(seo_output()), 'home retains actual site name and tagline');
+foreach (array('home', 'category', 'author', 'date') as $kind) {
+    seo_context($kind, array('term' => 'Topic', 'bio' => 'Writer', 'archive_title' => 'March', 'paged' => 3));
+    seo_check(str_starts_with((string) seo_meta(seo_output()), '第 3 页 · '), "$kind paged description identifies the current page");
+}
+seo_context('category', array('paged' => 2));
+seo_check(null === seo_meta(seo_output()), 'pagination alone is not a description');
 seo_context('home', array('name' => '', 'description' => ''));
 seo_check(null === seo_meta(seo_output()), 'empty site metadata emits no empty meta');
 $tags = array(5 => (object) array('name' => 'Ink &amp; paper'));

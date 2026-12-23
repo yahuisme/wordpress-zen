@@ -129,6 +129,25 @@ test('save status is shown only after its updater is active', () => {
         dom.window.close();
     }
 });
+test('unsaved markers follow changed groups, including collapsed code, and clear independently', () => {
+    const dom = boot();
+    const doc = dom.window.document;
+    const marked = () => Array.from(doc.querySelectorAll('summary .zen-group-change:not([hidden])'), el => el.closest('details').id);
+    const rss = doc.getElementById('zen_show_footer_rss');
+    const code = doc.getElementById('zen_code_head');
+    const original = code.value;
+    assert.deepEqual(marked(), []);
+    edit(dom, rss.id, !rss.checked);
+    edit(dom, code.id, 'edited');
+    assert.deepEqual(marked(), ['zen-footer', 'zen-code']);
+    assert.equal(doc.getElementById('zen-code').open, false);
+    edit(dom, code.id, original);
+    assert.deepEqual(marked(), ['zen-footer']);
+    edit(dom, rss.id, !rss.checked);
+    assert.deepEqual(marked(), []);
+    assert.equal(unloading(dom), false);
+    dom.window.close();
+});
 test('collapsed fields remain successful controls and native disclosure works', () => {
     const dom = boot();
     const doc = dom.window.document;

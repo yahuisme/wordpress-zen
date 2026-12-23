@@ -388,6 +388,7 @@ test('single consolidates notes hides absent author and tags and stacks adjacent
     check(!str_contains($html, '本文作者') && !str_contains($html, '暂无标签') && !str_contains($html, 'zen-post-taxonomy'), 'absent content rendered');
     check(str_contains($html, '最后更新：<time class="zen-post-date"') && str_contains($html, '>2026.10.05</time>'), 'updated date not consistent');
     check(str_contains($html, 'zen-post-nav-label') && str_contains($html, 'zen-post-nav-title'), 'adjacent posts need separate label/title lines');
+    check(str_contains($html, 'rel="prev"') && str_contains($html, 'rel="next"'), 'adjacent article links expose their direction');
     check(!str_contains($html, 'mt-12'), 'repeated giant section gaps remain');
     $GLOBALS['author'] = '实际作者';
     $GLOBALS['options']['zen_copyright_license'] = 'none';
@@ -637,7 +638,7 @@ test('default pages share directory headings but keep native reading content and
         $GLOBALS['split_calls'] = array();
         $html = render('page.php');
         check(str_contains($html, 'zen-directory-heading') && str_contains($html, 'class="zen-directory-kicker" lang="en" aria-hidden="true">' . $label . '</p>'), "missing directory heading for '$slug'");
-        check(substr_count($html, '<h1') === 1 && str_contains($html, '<h1 class="zen-directory-title">关于 &amp; 记录</h1>'), 'page title must be escaped once');
+        check(substr_count($html, '<h1') === 1 && str_contains($html, '<h1 id="zen-page-title" class="zen-directory-title">关于 &amp; 记录</h1>') && str_contains($html, 'aria-labelledby="zen-page-title"'), 'page title must be escaped once');
         check((bool) preg_match('/<\/header>\s*<div class="zen-reading-shell zen-page-shell">\s*<article[^>]*entry-content[^>]*>\s*<p>正文内容<\/p>/', $html), 'page body must remain reading content, not an intro');
         check(count($GLOBALS['split_calls']) === 1, 'native split contract lost');
     }

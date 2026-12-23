@@ -108,7 +108,7 @@ get_header(null, array('zen_show_toc' => $zen_show_toc));
             <span class="zen-meta-label">标签</span>
             <div class="zen-tag-list">
                 <?php foreach ($tags as $tag) : ?>
-                <a href="<?php echo esc_url(get_tag_link($tag->term_id)); ?>" class="zen-tag-pill">#<?php echo esc_html($tag->name); ?></a>
+                <a href="<?php echo esc_url(get_tag_link($tag->term_id)); ?>" rel="tag" class="zen-tag-pill">#<?php echo esc_html($tag->name); ?></a>
                 <?php endforeach; ?>
             </div>
         </div>
@@ -121,7 +121,7 @@ get_header(null, array('zen_show_toc' => $zen_show_toc));
     <nav class="zen-post-navigation" aria-label="文章导航">
         <div class="zen-post-nav-previous">
             <?php if ($previous_post) : ?>
-            <a href="<?php echo esc_url(get_permalink($previous_post)); ?>" class="zen-ui-link">
+            <a href="<?php echo esc_url(get_permalink($previous_post)); ?>" rel="prev" class="zen-ui-link">
                 <span class="zen-post-nav-label">上一篇</span>
                 <span class="zen-post-nav-title"><?php echo esc_html(zen_post_title($previous_post)); ?></span>
             </a>
@@ -129,7 +129,7 @@ get_header(null, array('zen_show_toc' => $zen_show_toc));
         </div>
         <div class="zen-post-nav-next">
             <?php if ($next_post) : ?>
-            <a href="<?php echo esc_url(get_permalink($next_post)); ?>" class="zen-ui-link">
+            <a href="<?php echo esc_url(get_permalink($next_post)); ?>" rel="next" class="zen-ui-link">
                 <span class="zen-post-nav-label">下一篇</span>
                 <span class="zen-post-nav-title"><?php echo esc_html(zen_post_title($next_post)); ?></span>
             </a>

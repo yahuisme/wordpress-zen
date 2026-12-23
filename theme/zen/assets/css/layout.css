@@ -760,6 +760,9 @@ body #drawer-toc.zen-modal-layer { z-index: 100001; }
 .zen-footer-links { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 639.98px) {
     :root { --zen-gutter: 28px; --zen-header-height: 62px; }
+    /* Narrow screens have no side gutters for the moving detail. */
+    #zen-home-pond { opacity: .44; }
+    .zen-index-heading a { min-height: 44px; margin-block: -8px; }
     #main-content { padding-block: 28px 48px; }
     .zen-site-header > div:first-child { padding-block: 18px 0; gap: 0 8px; }
     .blog #main-content:has(> .zen-masthead) { padding-top: 28px; }

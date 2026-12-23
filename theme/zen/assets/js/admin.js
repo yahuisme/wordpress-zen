@@ -46,7 +46,8 @@
 
         function snapshot(source) {
             // Successful controls only; unnamed UI presets are not settings.
-            return JSON.stringify(Array.from(new FormData(source).entries()));
+            // Scalar settings: a checked box supersedes its hidden zero, just as in PHP.
+            return new Map(new FormData(source));
         }
         function savedSnapshot() {
             // Use rendered defaults without discarding edits made while scripts loaded.
@@ -55,10 +56,26 @@
             return snapshot(copy);
         }
         var original = savedSnapshot();
-        function dirty() { return snapshot(form) !== original; }
+        var markers = Array.from(form.querySelectorAll('.zen-options-group'), function (group) {
+            var marker = document.createElement('span');
+            marker.className = 'zen-group-change';
+            marker.textContent = status?.dataset.marker;
+            group.querySelector('summary').append(marker);
+            return { marker, names: Array.from(group.querySelectorAll('[name][id]'), field => field.name) };
+        });
+        function dirty(values) {
+            if (values.size !== original.size) return true;
+            for (var [name, value] of values) if (original.get(name) !== value) return true;
+            return false;
+        }
         function refresh() {
             submission = null;
-            var changed = dirty();
+            var values = snapshot(form);
+            var changed = dirty(values);
+            markers.forEach(function ({ marker, names }) {
+                var hidden = !changed || !names.some(name => values.get(name) !== original.get(name));
+                if (marker.hidden !== hidden) marker.hidden = hidden;
+            });
             form.classList.toggle('zen-is-dirty', changed);
             if (status) {
                 var message = changed ? status.dataset.dirty : status.dataset.clean;
@@ -203,7 +220,7 @@
             // A native submit may leave this document open (for example on HTTP 204).
             var leavingForSubmit = submission && !submission.defaultPrevented;
             clearSubmission();
-            if (!leavingForSubmit && dirty()) {
+            if (!leavingForSubmit && dirty(snapshot(form))) {
                 event.preventDefault();
                 event.returnValue = '';
             }

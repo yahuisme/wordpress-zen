@@ -8,6 +8,10 @@ function zen_search_is_blank($query) {
 /** Use Core's page breaks and content_pagination filters before the Loop. */
 function zen_current_page_content($post) {
     global $wp_query;
+    if (str_contains($post->post_content, '<!--noteaser-->')) {
+        // Core strips the teaser only on the opening page, including custom More labels.
+        return get_the_content('', false, $post);
+    }
     if (!str_contains($post->post_content, '<!--nextpage-->') && !has_filter('content_pagination')) {
         return $post->post_content;
     }

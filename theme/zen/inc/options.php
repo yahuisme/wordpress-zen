@@ -478,6 +478,13 @@ function zen_reading_block_text($blocks) {
 
 function zen_get_reading_time($post_id = 0) {
     $content = get_post_field('post_content', $post_id ? $post_id : get_the_ID());
+    // Reading time covers the whole post. Only page one can lose a teaser.
+    if (str_contains($content, '<!--noteaser-->')) {
+        $first = explode('<!--nextpage-->', $content, 2)[0];
+        if (preg_match('/<!--more.*?-->/', $first, $marker, PREG_OFFSET_CAPTURE)) {
+            $content = substr($content, $marker[0][1] + strlen($marker[0][0]));
+        }
+    }
     if (has_block('core/block', $content) || (function_exists('wp_render_block_visibility_support') && has_blocks($content))) {
         $content = zen_reading_block_text(zen_parse_block_root($content, 'reading'));
     }
@@ -650,7 +657,7 @@ function zen_options_page_html() {
             <?php endif; ?>
             <div class="zen-save-bar">
                 <?php submit_button(__('保存设置', 'zen'), 'primary', 'zen_save_top', false); ?>
-                <span id="zen-save-state" role="status" hidden data-clean="<?php echo esc_attr(__('没有未保存的修改', 'zen')); ?>" data-dirty="<?php echo esc_attr(__('有未保存的修改', 'zen')); ?>"></span>
+                <span id="zen-save-state" role="status" hidden data-marker="<?php echo esc_attr(__('未保存', 'zen')); ?>" data-clean="<?php echo esc_attr(__('没有未保存的修改', 'zen')); ?>" data-dirty="<?php echo esc_attr(__('有未保存的修改', 'zen')); ?>"></span>
                 <button type="submit" form="zen-reset-form" class="button" data-zen-confirm="<?php echo esc_attr(zen_reset_confirmation_message()); ?>" data-zen-confirm-nonce="<?php echo esc_attr(wp_create_nonce('zen_reset_confirm')); ?>"><?php esc_html_e('恢复默认设置', 'zen'); ?></button>
             </div>
             <details class="zen-options-group" id="zen-reading" open>

@@ -43,8 +43,8 @@ function content_native_post($overrides = array()) {
     $ids[] = $id;
     return $id;
 }
-function content_native_query($id) {
-    $GLOBALS['wp_query'] = new WP_Query(array('p' => $id));
+function content_native_query($id, $page = 0) {
+    $GLOBALS['wp_query'] = new WP_Query(array('p' => $id, 'page' => $page));
     $GLOBALS['wp_the_query'] = $GLOBALS['wp_query'];
     $GLOBALS['post'] = get_post($id);
     setup_postdata($GLOBALS['post']);
@@ -120,6 +120,21 @@ try {
     $before_parse = did_filter('block_parser_class');
     $summary = zen_meta_description();
     content_native_check($summary === 'Before After' && did_filter('block_parser_class') === $before_parse, 'classic more marker needs no block parse: ' . $summary);
+    $teaser = '<pre><code>' . str_repeat('x', 350) . '</code></pre>';
+    content_native_query(content_native_post(array('post_content' => $teaser . '<!--more Read on--><!--noteaser--><p>Visible body</p>')));
+    content_native_check(!str_contains(get_the_content(), 'xxx'), 'Core omits the teaser on this singular view');
+    list($visible_schema) = content_native_schema();
+    content_native_check(zen_meta_description() === 'Visible body' && $visible_schema['description'] === 'Visible body', 'automatic description and structured data exclude the hidden teaser');
+    content_native_assets(false, 'code only in a hidden teaser');
+    content_native_check(zen_get_reading_time() === 1, 'hidden teaser does not inflate reading time');
+    content_native_query(content_native_post(array('post_content' => '<p>Intro</p><!--more--><!--noteaser-->' . $teaser)));
+    content_native_assets(true, 'code after a hidden teaser');
+    content_native_check(zen_get_reading_time() === 2, 'the extended body is counted');
+    $split_teaser = content_native_post(array('post_content' => $teaser . '<!--more--><!--noteaser-->First<!--nextpage-->Second'));
+    content_native_query($split_teaser, 2);
+    content_native_check(zen_meta_description() === 'Second' && zen_get_reading_time() === 1, 'a later page keeps its own description and counts the visible post');
+    content_native_query(content_native_post(array('post_content' => $teaser . '<!--nextpage-->Next<!--more--><!--noteaser-->End')), 2);
+    content_native_check(zen_meta_description() === 'NextEnd' && zen_get_reading_time() === 2, 'a More marker on a later page cannot hide the first page');
     $paged_id = content_native_post(array('post_content' => '<p>First page.</p><!--nextpage--><p>Second page.</p><pre><code>print(2)</code></pre>'));
     content_native_query($paged_id);
     content_native_check(zen_meta_description() === 'First page.', 'first description stops at the native page break');

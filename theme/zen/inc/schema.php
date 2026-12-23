@@ -163,6 +163,10 @@ function zen_output_meta_description() {
     }
     $description = zen_meta_description();
     if ('' !== $description) {
+        $paged = (int) get_query_var('paged');
+        if ($paged > 1 && (is_home() || is_archive())) {
+            $description = zen_limit_description(sprintf(__('第 %d 页', 'zen'), $paged) . ' · ' . $description);
+        }
         // Encode literal ampersands too, so the HTML and JSON-LD decode to the same text.
         echo '<meta name="description" content="' . htmlspecialchars($description, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">' . "\n";
     }
