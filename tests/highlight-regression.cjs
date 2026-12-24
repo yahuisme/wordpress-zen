@@ -339,3 +339,30 @@ test('highlights visible and near-viewport code immediately, not distant blocks'
     assert.ok(margins.every(value => /^\d+px$/.test(value) && Number.parseInt(value) <= 300), 'bounded pixel lookahead');
     assert.ok(margins.some(value => Number.parseInt(value) > 0), 'pre-highlight before entering viewport');
 });
+
+for (const enabled of [true, false]) {
+    test(`legacy code retains all lines and table cells stay compact (highlight: ${enabled})`, async t => {
+        const { window, copied } = await page(t, {
+            positions: [], observer: false, enabled,
+            prepare({ document }) {
+                document.querySelector('.entry-content').innerHTML = `
+                    <pre><code>one<br> two<br>\nthree</code></pre>
+                    <pre><code>one</code>\n<code>two</code></pre>
+                    <pre><code>one</code><code>two</code><code>three</code></pre>
+                    <pre><code>one\n</code><code>two</code><br><code>three</code></pre>
+                    <pre><code>one</code><code>\ntwo</code></pre>
+                    <p><code>one</code><br>\n    <code>two &lt; three</code></p>
+                    <p><code>left</code> <code>right</code></p>
+                    <p><code>one</code><br>text <code>two</code></p>
+                    <table><tbody><tr><td><p><code>cell</code></p></td></tr></tbody></table>`;
+            },
+        });
+        const doc = window.document;
+        const expected = ['one\n two\nthree', 'one\ntwo', 'one\ntwo\nthree', 'one\ntwo\nthree', 'one\ntwo', 'one\ntwo < three'];
+        assert.deepEqual([...doc.querySelectorAll('pre')].map(e => e.textContent), expected);
+        assert.equal(doc.querySelectorAll('p code').length, 5);
+        assert.equal(doc.querySelectorAll('td .zen-code-copy').length, 0);
+        for (const button of doc.querySelectorAll('.zen-code-copy')) button.click();
+        assert.deepEqual(copied, expected);
+    });
+}

@@ -47,6 +47,22 @@ body.zen-pond-active { isolation: isolate; }
     display: block;
     overflow-x: auto;
 }
+.entry-content :is(td, th) code:not(pre code) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.entry-content :is(td, th) > p:only-child { margin: 0; }
+@media (max-width: 639.98px) {
+    .zen-code-block > pre { padding-right: 4rem; }
+    .zen-code-block .zen-code-copy {
+        width: 2.5rem;
+        min-height: 2.5rem;
+        right: 0.75rem;
+        top: 0.75rem;
+        font-size: 1rem;
+    }
+    .zen-code-copy > span { display: none; }
+}
 /* Core owns these players; only their text follows the shared theme font. */
 .entry-content .mejs-container,
 .entry-content .mejs-container :not(.ph) { font-family: var(--zen-font-body); }

@@ -603,7 +603,7 @@ function zen_directory_sparse_tags() {
 }
 
 function zen_directory_filtered_batch_size() {
-    $page = zen_directory_post(array('post_type' => 'page'));
+    $page = zen_directory_post(array('post_type' => 'page', 'comment_status' => 'open'));
     $common = wp_insert_term('Zen filtered batch common', 'post_tag');
     $rare = wp_insert_term('Zen filtered batch rare', 'post_tag');
     foreach (array($common, $rare) as $term) {
@@ -642,6 +642,7 @@ function zen_directory_filtered_batch_size() {
     add_filter('get_terms_args', $limit_tags, 10, 2);
     try {
         $cold = zen_directory_render('page-archives.php', $page);
+        zen_directory_check(str_contains($cold, 'id="commentform"'), 'open archive pages include the native comment form');
         $rows = get_transient($archive_key);
         zen_directory_check(is_array($rows) && array_column($rows, 'id') === array_reverse($ids) && ($calls[500] ?? null) === array(1, 2), 'filtered archive: all native pages appear in order in the cache');
         $warm = zen_directory_render('page-archives.php', $page);
@@ -654,6 +655,26 @@ function zen_directory_filtered_batch_size() {
         $tags = zen_directory_render('page-tags.php', $page);
         zen_directory_check(str_contains($tags, 'Zen filtered preview 2') && !str_contains($tags, 'Zen filtered preview 1'), 'filtered tags: retains the newest common preview');
         zen_directory_check(str_contains($tags, 'Zen filtered preview 0') && ($calls[100] ?? null) === array(1, 1), 'filtered tags: narrowing restarts paging and retains the older rare preview');
+
+        // A plugin can hide some or all rows AFTER the database paged them.
+        foreach (array(array($ids[1]), array($ids[1], $ids[2])) as $hidden_ids) {
+            $hide = static function ($posts, $query) use ($hidden_ids) {
+                if ($query->is_main_query()) return $posts;
+                return array_values(array_filter($posts, static fn($row) => !in_array($row->ID, $hidden_ids, true)));
+            };
+            delete_transient($archive_key);
+            add_filter('the_posts', $hide, 10, 2);
+            try {
+                $archive = zen_directory_render('page-archives.php', $page);
+                $tags = zen_directory_render('page-tags.php', $page);
+                $visible = array_values(array_diff(array_reverse($ids), $hidden_ids));
+                zen_directory_check(array_column(get_transient($archive_key), 'id') === $visible && count($directory_rows($archive)) === count($visible), 'short filtered archive still includes later rows');
+                zen_directory_check(str_contains($tags, 'Zen filtered preview 0') && !str_contains($tags, 'Zen filtered preview 1'), 'short filtered tag batch retains the rare preview');
+            } finally {
+                remove_filter('the_posts', $hide);
+                delete_transient($archive_key);
+            }
+        }
 
         // A plugin may pin secondary queries to a full page. Never fetch that window forever.
         $pinned_page = 1;

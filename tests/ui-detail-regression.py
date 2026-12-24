@@ -113,6 +113,8 @@ with sync_playwright() as p:
    page.set_viewport_size({'width':width,'height':900})
    pre=page.locator('.zen-code-block > pre').first
    box=pre.bounding_box();code=pre.locator('code').first.bounding_box();button=copy.bounding_box()
+   assert copy.locator('span').is_visible() == (width == 1440), 'Only collapse the copy label on mobile'
+   assert button['width'] >= 40 and (width == 1440 or code['width'] >= box['width'] - 85), 'Reserve room for code'
    assert abs((code['y']-box['y'])-(box['y']+box['height']-code['y']-code['height']))<1, 'Balance code padding'
    assert code['x']+code['width']<=button['x'] and button['y']+button['height']>code['y'], 'Keep copy beside code'
   copy.scroll_into_view_if_needed();copy.focus();page.keyboard.press('Enter')

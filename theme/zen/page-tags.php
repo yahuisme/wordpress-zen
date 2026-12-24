@@ -26,7 +26,7 @@ while (have_posts()) : the_post();
         $batch = 1;
         while ($pending) {
             $pending_count = count($pending);
-            $tag_posts = new WP_Query(array(
+            $tag_posts = zen_directory_batch(array(
                 'post_type' => 'post',
                 'post_status' => 'publish',
                 'posts_per_page' => $batch_size,
@@ -36,7 +36,7 @@ while (have_posts()) : the_post();
                 'no_found_rows' => true,
                 'update_post_meta_cache' => false,
                 'tax_query' => array(array('taxonomy' => 'post_tag', 'terms' => array_keys($pending))),
-            ));
+            ), $tag_full_page);
             $page_changed = max(1, (int) $tag_posts->get('paged')) !== $batch;
             if ($page_changed && $batch > 1) break;
             foreach ($tag_posts->posts as $tagged_post) {
@@ -52,8 +52,7 @@ while (have_posts()) : the_post();
                 }
                 if (!$pending) break;
             }
-            if ($page_changed || !$tag_posts->posts || $tag_posts->get('nopaging') || is_numeric($tag_posts->get('offset'))
-                || count($tag_posts->posts) < (int) $tag_posts->get('posts_per_page')) break;
+            if ($page_changed || !$tag_full_page) break;
             // The page number belongs to the original tag set, not the narrowed query.
             $batch = count($pending) < $pending_count ? 1 : $batch + 1;
         }

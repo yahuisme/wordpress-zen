@@ -1247,6 +1247,25 @@ test('a scroll burst queues one frame and only changes previous and next TOC ent
     assert.equal(mutations.takeRecords().length, 0);
 });
 
+test('short final chapters highlight at the bottom and respect a visible fragment', async t => {
+    const { window, document, flush } = await page(t, `
+        <nav id="toc-nav"></nav><nav id="drawer-toc-nav"></nav>
+        <article id="post-content"><h2 id="first">One</h2><h2 id="second">Two</h2><h2 id="third">Three</h2></article>`, w => {
+        Object.defineProperties(w.document.documentElement, {
+            scrollTop: { value: 1200 }, scrollHeight: { value: 1800 }, clientHeight: { value: 600 },
+        });
+        [...w.document.querySelectorAll('h2')].forEach((heading, index) => {
+            heading.getClientRects = () => [{ top: [-200, 250, 430][index] }];
+        });
+    });
+    const active = () => [...document.querySelectorAll('.toc-link.active')].map(link => link.dataset.target);
+    flush();
+    assert.deepEqual(active(), ['third', 'third']);
+    window.history.replaceState(null, '', '#second');
+    window.dispatchEvent(new window.Event('hashchange')); flush();
+    assert.deepEqual(active(), ['second', 'second']);
+});
+
 const detailsMarkup = `
     <nav id="toc-nav"></nav><nav id="drawer-toc-nav"></nav>
     <article id="post-content">

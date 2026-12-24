@@ -474,3 +474,15 @@ test('theme cycle persists and system changes only affect auto mode', async t =>
     systemChanged();
     assert.equal(html.classList.contains('dark'), false, 'system changes must not override an explicit preference');
 });
+
+test('theme changes in another tab update this page without another write', async t => {
+    const w = await page(t, '<button id="theme-toggle"></button>');
+    const sync = (key, newValue) => w.dispatchEvent(new w.StorageEvent('storage', { key, newValue, storageArea: w.localStorage }));
+    sync('zen-theme-mode', 'dark');
+    assert.ok(w.document.documentElement.classList.contains('dark'));
+    sync('unrelated', 'light');
+    assert.equal(w.document.documentElement.dataset.themeMode, 'dark');
+    assert.equal(w.localStorage.getItem('zen-theme-mode'), null);
+    sync('zen-theme-mode', null);
+    assert.equal(w.document.documentElement.dataset.themeMode, 'auto');
+});

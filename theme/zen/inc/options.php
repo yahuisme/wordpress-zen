@@ -354,7 +354,7 @@ function zen_sanitize_excerpt_length($value) {
 }
 
 function zen_sanitize_reading_width($value) {
-    return zen_sanitize_number($value, 'zen_reading_width', 600, 960);
+    return zen_sanitize_number($value, 'zen_reading_width', 600, 936);
 }
 
 function zen_sanitize_number($value, $key, $min, $max) {
@@ -623,7 +623,8 @@ function zen_options_page_html() {
     if (!current_user_can('manage_options')) {
         return;
     }
-    $reading_width = zen_get_option('zen_reading_width');
+    // Display the effective width of legacy 937–960px settings without rewriting storage.
+    $reading_width = min(936, (int) zen_get_option('zen_reading_width'));
     $pond_density = zen_get_option('zen_pond_density');
     $theme_mode = zen_get_option('zen_theme_mode_default');
     $list_style = zen_get_option('zen_list_style');
@@ -678,15 +679,15 @@ function zen_options_page_html() {
                                 <div class="zen-width-controls">
                                     <span id="zen-width-presets" hidden>
                                         <select id="zen_reading_width_preset" aria-label="<?php echo esc_attr(__('选择正文宽度', 'zen')); ?>" aria-describedby="zen-reading-width-help">
-                                            <?php foreach (array(600, 720, 768, 800, 960) as $width) : ?>
+                                            <?php foreach (array(600, 720, 768, 800, 936) as $width) : ?>
                                                 <option value="<?php echo esc_attr($width); ?>"><?php echo esc_html($width . ' px'); ?></option>
                                             <?php endforeach; ?>
                                             <option value="custom"><?php esc_html_e('自定义', 'zen'); ?></option>
                                         </select>
                                     </span>
-                                    <input type="number" name="zen_reading_width" id="zen_reading_width" value="<?php echo esc_attr($reading_width); ?>" min="600" max="960" step="1" required class="small-text"<?php zen_option_description('zen_reading_width', $errors, 'zen-reading-width-help'); ?>> px
+                                    <input type="number" name="zen_reading_width" id="zen_reading_width" value="<?php echo esc_attr($reading_width); ?>" min="600" max="936" step="1" required class="small-text"<?php zen_option_description('zen_reading_width', $errors, 'zen-reading-width-help'); ?>> px
                                 </div>
-                                <p class="description" id="zen-reading-width-help"><?php printf(esc_html__('可设为 600–960px，默认 %dpx，扣除页面留白后最宽 936px', 'zen'), zen_get_option_defaults()['zen_reading_width']); ?></p>
+                                <p class="description" id="zen-reading-width-help"><?php printf(esc_html__('可设为 600–936px，默认 %dpx', 'zen'), zen_get_option_defaults()['zen_reading_width']); ?></p>
                                 <?php zen_option_error('zen_reading_width', $errors); ?>
                             </td>
                         </tr>

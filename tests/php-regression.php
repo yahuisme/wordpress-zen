@@ -210,6 +210,7 @@ function get_header() {}
 function get_footer() {}
 function have_posts() { return empty($GLOBALS['zen_test_loop_done']); }
 function the_post() { $GLOBALS['zen_test_loop_done'] = true; }
+function get_post_type($post = null) { return 'post'; }
 function get_the_ID() { return 1; }
 function get_post_field() { return ''; }
 function get_the_title($post = null) { return 'Fixture title'; }

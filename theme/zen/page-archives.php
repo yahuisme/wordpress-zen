@@ -5,6 +5,7 @@ Template Name: Archives Template
 get_header();
 
 $archive_locked = post_password_required();
+$archive_comments = false;
 $archives_posts = array();
 if (!$archive_locked) {
     $archive_cache_key = zen_archive_cache_key($archive_authors);
@@ -19,7 +20,7 @@ if (!$archive_locked) {
         $archive_prime_authors = str_contains($archive_permalink_structure, '%author%');
 
         do {
-            $archives_query = new WP_Query(array(
+            $archives_query = zen_directory_batch(array(
                 'post_status' => 'publish',
                 'posts_per_page' => $archive_batch_size,
                 'paged' => $archive_page,
@@ -28,7 +29,7 @@ if (!$archive_locked) {
                 'no_found_rows' => true,
                 'update_post_meta_cache' => false,
                 'update_post_term_cache' => $archive_prime_categories,
-            ));
+            ), $archive_full_page);
 
             // A query filter can pin every batch to the same page. Never append or cache it twice.
             $page_changed = max(1, (int) $archives_query->get('paged')) !== $archive_page;
@@ -82,11 +83,7 @@ if (!$archive_locked) {
                 );
             }
 
-            // Iterating the returned posts without the_post() leaves the main Loop untouched.
-            // A numeric offset takes precedence over paged in WP_Query.
-            $archive_has_more = !$page_changed && $archives_query->posts && !$archives_query->get('nopaging')
-                && !is_numeric($archives_query->get('offset'))
-                && count($archives_query->posts) === (int) $archives_query->get('posts_per_page');
+            $archive_has_more = !$page_changed && $archive_full_page;
             $archive_page++;
             unset($archives_query);
         } while ($archive_has_more);
@@ -107,6 +104,7 @@ if (!$archive_locked) {
         </p>
     <?php endif; ?>
     <?php while (have_posts()) : the_post(); ?>
+        <?php $archive_comments = !$archive_locked && (comments_open() || get_comments_number()); ?>
         <?php if (!$archive_locked && trim((string) get_post_field('post_content', get_the_ID(), 'raw')) !== '') : ?>
             <div class="zen-reading-shell">
                 <div class="zen-directory-intro entry-content"><?php the_content(); ?></div>
@@ -174,4 +172,5 @@ if (!$archive_locked) {
     <?php endif; ?>
 </div>
 
+<?php if ($archive_comments) comments_template(); ?>
 <?php get_footer(); ?>

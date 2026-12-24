@@ -52,7 +52,7 @@ test('critical UI is synchronous in the footer before an independent async highl
     assert.ok(Object.keys(scripts).indexOf('zen-main') < Object.keys(scripts).indexOf('highlight-js'));
 });
 
-async function footerPage(t, withCode = true, highlightFlag) {
+async function footerPage(t, withCode = true, highlightFlag, ready = 'loading') {
     const dom = new JSDOM(`<!doctype html>
         <button id="search-toggle" aria-expanded="false">Search</button>
         <div id="search-modal" class="hidden"><button id="search-close">Close</button><input id="search-input"></div>
@@ -64,7 +64,7 @@ async function footerPage(t, withCode = true, highlightFlag) {
     t.after(() => window.close());
     await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
     // Model a synchronous footer script before the parser completes or DCL fires.
-    Object.defineProperty(document, 'readyState', { configurable: true, value: 'loading' });
+    Object.defineProperty(document, 'readyState', { configurable: true, value: ready });
     Object.defineProperty(document, 'currentScript', { value: document.getElementById('zen-main-js') });
     const copied = [];
     Object.defineProperty(window, 'isSecureContext', { value: true });
@@ -140,4 +140,12 @@ test('an asynchronously loaded real highlighter enhances code after basic UI ini
     assert.equal(document.querySelectorAll('.zen-code-copy').length, 1);
     document.getElementById('search-toggle').click();
     assert.equal(document.getElementById('search-toggle').getAttribute('aria-expanded'), 'true');
+});
+
+test('delayed footer waits for the optional script even after window load', async t => {
+    const { window, document, highlightListeners } = await footerPage(t, true, undefined, 'complete');
+    window.eval(highlight);
+    document.getElementById('highlight-js-js').dispatchEvent(new window.Event('load'));
+    assert.ok(document.querySelector('code .hljs-keyword'));
+    assert.equal(highlightListeners.size, 0);
 });

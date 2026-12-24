@@ -119,6 +119,7 @@ function get_bloginfo($key) { return array('name' => '站点名称', 'descriptio
 function home_url($path = '') { return 'https://example.test' . $path; }
 function get_option($name, $default = false) { return $GLOBALS['native_options'][$name] ?? $default; }
 function is_multisite() { return false; }
+function get_post_type($post = null) { return $post->post_type ?? 'post'; }
 function get_posts($args) { return array(); }
 function get_post($id) { return (object) array('ID' => $id, 'post_type' => 'page', 'post_status' => 'publish'); }
 function set_transient(...$args) {}
@@ -192,6 +193,8 @@ test('current-year index dates use two lines without changing older dates', func
     }
 });
 test('published date is compact Chinese and field cannot wrap internally', function () {
+    $custom = capture(static fn() => zen_posted_on_link('full', (object) array('post_type' => 'book')));
+    check(str_contains($custom, '<time') && !str_contains($custom, '<a '), 'custom dates should not link to regular post archives');
     $html = capture('zen_posted_on_link');
     check(str_contains($html, '2026.10.05') && str_contains($html, '2026年10月5日'), 'visible date and accessible label must use their intended formats');
     check(str_contains($html, 'zen-meta-field'), 'nowrap meta field contract missing');
@@ -669,7 +672,7 @@ function is_wp_error($value) { return false; }
 function get_the_terms($post, $taxonomy) { return $GLOBALS['directory_post_terms'][$post->ID] ?? array(); }
 class WP_Query {
     public $posts = array();
-    public function __construct($args) {
+    public function query($args) {
         if (!isset($GLOBALS['directory_query_batches'])) return;
         $GLOBALS['directory_query_calls'][] = $args;
         $this->posts = array_shift($GLOBALS['directory_query_batches']) ?? array();

@@ -27,6 +27,26 @@ function zen_content_page_links() {
     ));
 }
 
+/** Count the database window before plugins trim its visible posts in the_posts. */
+function zen_directory_batch($args, &$full_page) {
+    $batch = new WP_Query();
+    $count = null;
+    $measure = static function ($posts, $query) use ($batch, &$count) {
+        if ($query === $batch) $count = count($posts);
+        return $posts;
+    };
+    add_filter('posts_results', $measure, PHP_INT_MIN, 2);
+    try {
+        $batch->query($args);
+    } finally {
+        remove_filter('posts_results', $measure, PHP_INT_MIN);
+    }
+    $size = (int) $batch->get('posts_per_page');
+    $full_page = $size > 0 && ($count ?? count($batch->posts)) === $size
+        && !$batch->get('nopaging') && !is_numeric($batch->get('offset'));
+    return $batch;
+}
+
 function zen_directory_more($list_id, $batch_size, $label, $class = 'zen-directory-more') {
     ?>
     <button type="button" class="<?php echo esc_attr($class); ?>" hidden aria-controls="<?php echo esc_attr($list_id); ?>" data-zen-directory-batch="<?php echo esc_attr($batch_size); ?>">
@@ -199,6 +219,11 @@ function zen_post_date_html($context = 'full', $post = null) {
 }
 
 function zen_posted_on_link($context = 'full', $post = null) {
+    // Core month archives list regular posts, not arbitrary single post types.
+    if ('post' !== get_post_type($post)) {
+        echo zen_post_date_html($context, $post);
+        return;
+    }
     $year = get_the_date('Y', $post);
     $month = get_the_date('n', $post);
     $label = sprintf(__('发布于 %1$s，查看 %2$s 的所有文章', 'zen'), get_the_date('Y年n月j日', $post), get_the_date('Y年n月', $post));
@@ -374,7 +399,7 @@ function zen_archive_cache_key(&$author_snapshot = null) {
     $language = function_exists('pll_current_language') ? pll_current_language() : '';
     $generation = get_option('zen_archives_generation', '');
     // Rows contain absolute permalinks, whose scheme follows the current request.
-    $key = 'zen_archives_v6_' . md5($locale . ':' . $language . ':' . $generation . ':' . home_url());
+    $key = 'zen_archives_v7_' . md5($locale . ':' . $language . ':' . $generation . ':' . home_url());
     $author_snapshot = null;
     if (!is_multisite() || !str_contains((string) get_option('permalink_structure'), '%author%')) return $key;
 

@@ -26,7 +26,9 @@ function get_permalink($post){return '/'.$GLOBALS['language'].'/post/'.$post->ID
 function get_the_date($format,$post){return $format==='Y'?'2026':'2026-10-19';}
 function wp_reset_postdata(){}function esc_html($value){return htmlspecialchars((string)$value,ENT_QUOTES);}
 function esc_url($value){return esc_html($value);}
-class WP_Query{public $posts;public $max_num_pages=1;function get($key){return $key==='posts_per_page'?500:'';}function __construct($args){$GLOBALS['queries']++;$this->posts=$GLOBALS['archive_fixture_posts']??[(object)['ID'=>7]];if($hook=$GLOBALS['query_hook']??null){unset($GLOBALS['query_hook']);$hook();}}}
+function add_filter(...$args) {}
+function remove_filter(...$args) {}
+class WP_Query{public $posts;public $max_num_pages=1;function get($key){return $key==='posts_per_page'?500:'';}function query($args){$GLOBALS['queries']++;$this->posts=$GLOBALS['archive_fixture_posts']??[(object)['ID'=>7]];if($hook=$GLOBALS['query_hook']??null){unset($GLOBALS['query_hook']);$hook();}}}
 function esc_attr($value){return esc_html($value);}
 function zen_get_option($name){return $GLOBALS['date_style']??'editorial';}
 require ABSPATH.'inc/template-tags.php';
@@ -39,7 +41,7 @@ $date_style='classic';$legacy=render_archive();
 check($legacy===$zh && str_contains($legacy,'datetime="2026-10-19">10月 19日</time>') && $queries===2,'retired date setting leaves the warm archive and ISO date unchanged');
 $locale='zh_TW';$translated=render_archive();check(str_contains($translated,'zh zh_TW title'),'locale-specific filtered titles have independent cache');
 $warm_key=zen_archive_cache_key();
-check($warm_key==='zen_archives_v6_'.md5($locale.':'.$language.'::'.home_url()),'single-site keeps the existing archive key and does not inspect the post table');
+check($warm_key==='zen_archives_v7_'.md5($locale.':'.$language.'::'.home_url()),'single-site keeps the existing archive key and does not inspect the post table');
 $type_reads=0;
 foreach(['post_tag','category'] as $taxonomy){foreach($hooks['deleted_term_relationships'] as $fn)$fn(7,[1],$taxonomy);}
 check($type_reads===0 && zen_archive_cache_key()===$warm_key && is_array(get_transient($warm_key)), 'tag removal and category removal under non-category permalinks skip post lookups and keep the archive warm');

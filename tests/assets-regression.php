@@ -117,6 +117,8 @@ foreach (array(
     'standalone code next to preformatted text' => array('<pre>Text only</pre><p><code>command</code></p>', false, 1, true),
     'standalone code' => array('<p class="example"> <code>cmd &amp; arg<br>next</code> </p>', false, 1, true),
     'inline code before text' => array('<p><code>inline</code> only</p>', false, 1, false),
+    'line-separated fragments' => array('<p><code>a</code><br><code>b</code></p>', false, 1, true),
+    'compact table code' => array('<table><tr><td><p><code>a</code></p></td></tr></table>', false, 1, false),
     'two inline fragments' => array('<p><code>a</code> <code>b</code></p>', false, 1, false),
     'empty code paragraph' => array('<p><code> </code></p>', false, 1, false),
     'locked standalone code' => array('<p><code>secret</code></p>', true, 1, false),

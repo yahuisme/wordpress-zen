@@ -130,6 +130,7 @@ function zen_has_preformatted_code($content) {
     }
     $tags = new WP_HTML_Tag_Processor($content);
     $in_pre = false;
+    $table_depth = 0;
     $paragraph = null;
     while ($tags->next_token()) {
         if ('#comment' === $tags->get_token_type()) continue;
@@ -141,13 +142,15 @@ function zen_has_preformatted_code($content) {
         }
         $tag = $tags->get_tag();
         $closing = $tags->is_tag_closer();
+        if ('TABLE' === $tag) $table_depth = max(0, $table_depth + ($closing ? -1 : 1));
         if ('PRE' === $tag) $in_pre = !$closing;
         if ($in_pre && 'CODE' === $tag && !$closing) return true;
 
-        // Match the same single, nonempty code child that main.js promotes.
+        // Only nonempty code runs separated by explicit line breaks are blocks.
         if ('P' === $tag && $closing && 'complete' === $paragraph) return true;
         $paragraph = match (true) {
-            'P' === $tag && !$closing => 'empty',
+            'P' === $tag && !$closing && !$table_depth => 'empty',
+            'BR' === $tag && 'complete' === $paragraph => 'empty',
             'CODE' === $tag && !$closing && 'empty' === $paragraph => 'code',
             'BR' === $tag && in_array($paragraph, array('code', 'text'), true) => $paragraph,
             'CODE' === $tag && $closing && 'text' === $paragraph => 'complete',

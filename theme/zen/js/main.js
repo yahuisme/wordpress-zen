@@ -213,6 +213,15 @@ const zenInit = () => {
     themeMode = getStoredThemeMode();
     applyThemeMode(themeMode);
 
+    window.addEventListener('storage', event => {
+        if (event.key !== themeStorageKey && event.key !== null) return;
+        try {
+            if (event.storageArea !== window.localStorage) return;
+        } catch { return; }
+        themeMode = themeModes.includes(event.newValue) ? event.newValue : themeDefaultMode;
+        applyThemeMode(themeMode);
+    });
+
     if (colorSchemeQuery) {
         const handleSystemThemeChange = () => {
             if (themeMode === 'auto') applyThemeMode(themeMode);
@@ -343,19 +352,35 @@ const zenInit = () => {
         }
     };
 
-    // The editor's inline code button can also cover an entire paragraph.
-    document.querySelectorAll('.entry-content p > code:only-child').forEach(code => {
-        const paragraph = code.parentElement;
-        if (!code.textContent.trim() || code.querySelector(':not(br)') ||
-            paragraph.closest('pre, a, button, label, [contenteditable]')) return;
-        if (Array.from(paragraph.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.data.trim())) return;
-
-        // wpautop can leave a literal newline immediately after its <br>.
-        code.querySelectorAll('br').forEach(br => {
-            br.replaceWith(br.nextSibling?.textContent.startsWith('\n') ? '' : '\n');
+    // WordPress can store a line break as <br>, <br> + LF, or a literal LF.
+    const normalizeBreaks = container => {
+        container.querySelectorAll('br').forEach(br => {
+            const next = br.nextSibling;
+            br.replaceWith(next?.nodeType === Node.TEXT_NODE && next.data.startsWith('\n') ? '' : '\n');
         });
+    };
+
+    // Promote only whole code paragraphs, including separate code runs split by <br>.
+    document.querySelectorAll('.entry-content p > code:first-child').forEach(code => {
+        const paragraph = code.parentElement;
+        if (paragraph.closest('pre, table, a, button, label, [contenteditable]')) return;
+        let expectCode = true;
+        for (const node of paragraph.childNodes) {
+            if (node.nodeType === Node.COMMENT_NODE || (node.nodeType === Node.TEXT_NODE && !node.data.trim())) continue;
+            if (node.nodeName === 'BR' && !expectCode) {
+                expectCode = true;
+            } else if (node.nodeName === 'CODE' && expectCode && node.textContent.trim() && !node.querySelector(':not(br)')) {
+                expectCode = false;
+            } else return;
+        }
+        if (expectCode) return;
         const pre = document.createElement('pre');
         for (const attr of paragraph.attributes) pre.setAttributeNode(attr.cloneNode());
+        const lines = [...paragraph.querySelectorAll(':scope > code')];
+        if (lines.length > 1) {
+            lines.forEach(normalizeBreaks);
+            code.textContent = lines.map(line => line.textContent).join('\n');
+        }
         pre.appendChild(code);
         paragraph.replaceWith(pre);
     });
@@ -364,6 +389,21 @@ const zenInit = () => {
     document.querySelectorAll('.entry-content pre, pre.wp-block-code').forEach(block => {
         const code = block.querySelector('code');
         if (!code) return;
+        normalizeBreaks(block);
+        // A legacy pre can contain one code element per line. Keep a single scroll area.
+        const codes = block.querySelectorAll('code');
+        const multiple = codes.length > 1;
+        if (multiple && !block.querySelector(':not(code)')) {
+            // Adjacent block-level code elements have a visual line break but no text separator.
+            for (const line of codes) {
+                const next = line.nextSibling;
+                if (next?.nodeName === 'CODE' && !line.textContent.endsWith('\n') && !next.textContent.startsWith('\n')) {
+                    line.after('\n');
+                }
+            }
+            code.textContent = block.textContent;
+            block.replaceChildren(code);
+        }
         codeBlocks.push({ block, code });
         block.classList.forEach(className => {
             if (className.startsWith('language-')) code.classList.add(className);
@@ -389,7 +429,7 @@ const zenInit = () => {
             let copyResetTimer;
             const showCopyResult = (copied, attempt) => {
                 if (attempt !== copyAttempt) return;
-                copyIcon.className = copied ? 'ph ph-check' : 'ph ph-copy';
+                copyIcon.className = copied ? 'ph ph-check' : 'ph ph-x';
                 copyLabel.textContent = copied ? '已复制' : '复制失败';
                 copyBtn.classList.toggle('is-copied', copied);
                 copyStatus.textContent = copied ? '代码已复制' : '复制失败，请手动复制';
@@ -404,7 +444,7 @@ const zenInit = () => {
                 const attempt = ++copyAttempt;
                 clearTimeout(copyResetTimer);
                 copyStatus.textContent = '';
-                copyTextToClipboard(code.textContent).then(
+                copyTextToClipboard(multiple ? block.textContent : code.textContent).then(
                     () => showCopyResult(true, attempt),
                     () => showCopyResult(false, attempt)
                 );
@@ -709,11 +749,18 @@ const zenInit = () => {
                 const anchorOffset = parseFloat(getComputedStyle(tocItems[0].target).scrollMarginTop) || 0;
                 const scrollPadding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
                 const readingTop = Math.max((siteHeader ? siteHeader.getBoundingClientRect().bottom : 80) + 24, anchorOffset + scrollPadding) + 1;
+                // Near the end a short chapter cannot reach the sticky header. Prefer
+                // the requested visible destination, then the last visible section.
+                const scroller = document.scrollingElement || document.documentElement;
+                const atEnd = scroller.scrollTop > 0 && scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1;
                 let active;
                 for (const item of tocItems) {
                     const rect = item.target.getClientRects()[0];
                     if (!rect) continue;
-                    if (!active || rect.top <= readingTop) active = item;
+                    if (atEnd && rect.top < window.innerHeight) {
+                        active = item;
+                        if (rect.top >= readingTop - 2 && (item.desktopLink || item.drawerLink)?.hash === window.location.hash) break;
+                    } else if (!active || rect.top <= readingTop) active = item;
                     else break;
                 }
                 if (active !== activeItem) {
@@ -724,6 +771,7 @@ const zenInit = () => {
                 tocResized = false;
                 revealChapter(active?.desktopLink, tocContainer);
             };
+            window.addEventListener('hashchange', requestScrollUIUpdate);
             article.addEventListener('toggle', (event) => {
                 if (event.target.tagName === 'DETAILS') requestScrollUIUpdate();
             }, true);
@@ -1125,8 +1173,9 @@ const zenInit = () => {
     if (!codeBlocks.length || Number(window.zenSettings?.highlight) === 0) return;
     if (typeof hljs !== 'undefined') {
         enhanceCodeBlocks();
-    } else if (document.readyState === 'loading' || (document.readyState !== 'complete' && document.getElementById('highlight-js-js'))) {
-        // The async script tag follows main in wp_footer; capture its non-bubbling load.
+    } else if (document.readyState === 'loading' || document.getElementById('highlight-js-js')) {
+        // Optimizers may replay both scripts after window.load, replacing the original tags.
+        // Capture the non-bubbling script event rather than relying on the original node.
         const stopWatching = () => {
             document.removeEventListener('load', onHighlighterResult, true);
             document.removeEventListener('error', onHighlighterResult, true);
@@ -1139,7 +1188,7 @@ const zenInit = () => {
         };
         document.addEventListener('load', onHighlighterResult, true);
         document.addEventListener('error', onHighlighterResult, true);
-        window.addEventListener('load', stopWatching, { once: true });
+        if (document.readyState !== 'complete') window.addEventListener('load', stopWatching, { once: true });
     }
 };
 
