@@ -41,8 +41,12 @@ body.zen-pond-active { isolation: isolate; }
 @media (forced-colors: active) {
     #zen-home-pond, #zen-home-pond-toggle, #zen-home-pond-toggle[hidden] { display: none; }
 }
-/* Reserve the copy button's space before the optional script wraps the code. */
-.entry-content pre:has(code), pre.wp-block-code:has(code) { padding-block-start: 3rem; }
+/* Scroll long lines beside the copy button, not underneath it. */
+.zen-code-block > pre { padding-right: 6rem; }
+.zen-code-block > pre > code {
+    display: block;
+    overflow-x: auto;
+}
 /* Core owns these players; only their text follows the shared theme font. */
 .entry-content .mejs-container,
 .entry-content .mejs-container :not(.ph) { font-family: var(--zen-font-body); }

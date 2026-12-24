@@ -108,7 +108,14 @@ with sync_playwright() as p:
   assert page.evaluate('navigator.permissions.query({name:"clipboard-write"}).then(p=>p.state)')=='denied', 'Document policy must deny native modern writes'
   denied=page.evaluate('navigator.clipboard.writeText("permission check").then(()=>false,error=>error.name==="NotAllowedError")')
   assert denied, 'Native modern-copy denial was not reached'
-  copy=page.locator('.zen-code-copy').first;copy.scroll_into_view_if_needed();copy.focus();page.keyboard.press('Enter')
+  copy=page.locator('.zen-code-copy').first
+  for width in (320,1440):
+   page.set_viewport_size({'width':width,'height':900})
+   pre=page.locator('.zen-code-block > pre').first
+   box=pre.bounding_box();code=pre.locator('code').first.bounding_box();button=copy.bounding_box()
+   assert abs((code['y']-box['y'])-(box['y']+box['height']-code['y']-code['height']))<1, 'Balance code padding'
+   assert code['x']+code['width']<=button['x'] and button['y']+button['height']>code['y'], 'Keep copy beside code'
+  copy.scroll_into_view_if_needed();copy.focus();page.keyboard.press('Enter')
   page.wait_for_function('window.__nativeCopy && /已复制|复制失败/.test(document.activeElement.textContent)')
   assert page.evaluate('document.activeElement===document.querySelector(".zen-code-copy")')
   assert copy.inner_text()=='已复制', copy.inner_text()
