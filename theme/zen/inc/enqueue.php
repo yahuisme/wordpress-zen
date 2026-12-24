@@ -121,17 +121,38 @@ function zen_editor_settings($settings) {
 add_filter('block_editor_settings_all', 'zen_editor_settings');
 
 function zen_has_preformatted_code($content) {
-    if (false === stripos($content, '<pre') || false === stripos($content, '<code')) {
+    if (false === stripos($content, '<code')) {
         return false;
+    }
+    // Classic editor paragraphs may exist only after Core adds their <p> tags.
+    if (preg_match('/^\h*<code\b/im', $content) && !has_blocks($content) && has_filter('the_content', 'wpautop')) {
+        $content = wpautop($content);
     }
     $tags = new WP_HTML_Tag_Processor($content);
     $in_pre = false;
-    while ($tags->next_tag(array('tag_closers' => 'visit'))) {
-        if ('PRE' === $tags->get_tag()) {
-            $in_pre = !$tags->is_tag_closer();
-        } elseif ($in_pre && 'CODE' === $tags->get_tag() && !$tags->is_tag_closer()) {
-            return true;
+    $paragraph = null;
+    while ($tags->next_token()) {
+        if ('#comment' === $tags->get_token_type()) continue;
+        if ('#text' === $tags->get_token_type()) {
+            if (null !== $paragraph && preg_match('/\S/u', $tags->get_modifiable_text())) {
+                $paragraph = in_array($paragraph, array('code', 'text'), true) ? 'text' : null;
+            }
+            continue;
         }
+        $tag = $tags->get_tag();
+        $closing = $tags->is_tag_closer();
+        if ('PRE' === $tag) $in_pre = !$closing;
+        if ($in_pre && 'CODE' === $tag && !$closing) return true;
+
+        // Match the same single, nonempty code child that main.js promotes.
+        if ('P' === $tag && $closing && 'complete' === $paragraph) return true;
+        $paragraph = match (true) {
+            'P' === $tag && !$closing => 'empty',
+            'CODE' === $tag && !$closing && 'empty' === $paragraph => 'code',
+            'BR' === $tag && in_array($paragraph, array('code', 'text'), true) => $paragraph,
+            'CODE' === $tag && $closing && 'text' === $paragraph => 'complete',
+            default => null,
+        };
     }
     return false;
 }

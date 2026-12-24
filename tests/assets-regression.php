@@ -113,7 +113,14 @@ foreach (array(
     'public synced code article' => array('<!-- wp:block {"ref":42} /-->', false, 1, true),
     'public plain article' => array('<p>plain</p>', false, 1, false),
     'plain preformatted block' => array('<!-- wp:preformatted --><pre>Text only</pre><!-- /wp:preformatted -->', false, 1, false),
-    'inline code next to preformatted text' => array('<pre>Text only</pre><p><code>inline</code></p>', false, 1, false),
+    'inline code next to preformatted text' => array('<pre>Text only</pre><p>Use <code>inline</code></p>', false, 1, false),
+    'standalone code next to preformatted text' => array('<pre>Text only</pre><p><code>command</code></p>', false, 1, true),
+    'standalone code' => array('<p class="example"> <code>cmd &amp; arg<br>next</code> </p>', false, 1, true),
+    'inline code before text' => array('<p><code>inline</code> only</p>', false, 1, false),
+    'two inline fragments' => array('<p><code>a</code> <code>b</code></p>', false, 1, false),
+    'empty code paragraph' => array('<p><code> </code></p>', false, 1, false),
+    'locked standalone code' => array('<p><code>secret</code></p>', true, 1, false),
+    'disabled standalone code' => array('<p><code>cmd</code></p>', false, 0, false),
     'disabled code highlighting' => array('<pre>code</pre>', false, 0, false),
 ) as $name => $case) {
     $GLOBALS['post'] = (object) array('post_content' => $case[0], 'post_password' => str_contains($name, 'password') || $case[1] ? 'fixture' : '');

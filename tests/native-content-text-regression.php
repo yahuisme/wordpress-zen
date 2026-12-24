@@ -186,6 +186,8 @@ try {
         list($schema) = content_native_schema();
         content_native_check(zen_meta_description() === 'Before Visible group After' && $schema['description'] === zen_meta_description(), 'meta and JSON-LD exclude hidden block subtrees and keep visible order');
         $code_block = '<!-- wp:code --><pre class="wp-block-code"><code>sample</code></pre><!-- /wp:code -->';
+        content_native_query(content_native_post(array('post_content' => '<!-- wp:paragraph {"metadata":{"blockVisibility":false}} --><p><code>hidden</code></p><!-- /wp:paragraph -->')));
+        content_native_assets(false, 'hidden code paragraph');
         $hidden_code = '<!-- wp:group {"metadata":{"blockVisibility":false}} --><div>' . $code_block . '</div><!-- /wp:group -->';
         foreach (array('hidden only' => $hidden_code, 'visible sibling' => $hidden_code . $code_block) as $case => $markup) {
             content_native_query(content_native_post(array('post_content' => $markup)));
@@ -326,7 +328,13 @@ try {
     wp_update_post(array('ID' => $text_pattern, 'post_content' => '<p>Synced text</p><!-- wp:block {"ref":' . $nested_pattern . '} /-->'));
     content_native_query(content_native_post(array('post_content' => '<!-- wp:block {"ref":' . $text_pattern . '} /--><!-- wp:block {"ref":' . $text_pattern . '} /-->')));
     content_native_check(zen_meta_description() === 'Synced text Synced text', 'a cyclic reference stops on its branch while intentional repeated patterns remain');
-    foreach (array('classic' => '<pre><code>public code</code></pre>', 'core block' => $code, 'synced block' => '<!-- wp:block {"ref":' . $pattern . '} /-->') as $label => $body) {
+    foreach (array(
+        'classic' => '<pre><code>public code</code></pre>',
+        'classic auto paragraph' => "Check:\n\n<code>git status</code>\n\nDone.",
+        'editor paragraph' => '<!-- wp:paragraph --><p><code>git status</code></p><!-- /wp:paragraph -->',
+        'core block' => $code,
+        'synced block' => '<!-- wp:block {"ref":' . $pattern . '} /-->',
+    ) as $label => $body) {
         $id = content_native_post(array('post_content' => $body));
         content_native_query($id);
         content_native_check(zen_has_code_blocks(), 'public ' . $label . ': native code detection');

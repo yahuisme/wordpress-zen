@@ -65,6 +65,36 @@ async function page(t, { positions = [20, 850, 3000, 6000], observer = true, ena
     return { window, blocks, codes: blocks.map(block => block.querySelector('code')), calls, observers, copied };
 }
 
+for (const enabled of [true, false]) {
+    test(`only standalone code paragraphs become copyable blocks (highlight: ${enabled})`, async t => {
+        const { window, calls, copied } = await page(t, {
+            positions: [], observer: false, enabled,
+            prepare(window) {
+                const doc = window.document;
+                doc.querySelector('.entry-content').innerHTML = `
+                    <p id="sample" class="keep" dir="ltr"> <code class="language-javascript">const n = 1 &lt; 2;</code> </p>
+                    <p><code>first<br>second<br />
+third</code></p>
+                    <p><code>start</code> suffix</p><p>prefix <code>end</code></p>
+                    <p><code>left</code> <code>right</code></p><p><code>alone</code><img alt=""></p>
+                    <p><code><a href="#sample">link</a></code></p><p><code> </code></p>
+                    <pre><code>original</code></pre>`;
+                doc.body.insertAdjacentHTML('beforeend', '<p><code>outside</code></p>');
+            },
+        });
+        const doc = window.document;
+        const codes = [...doc.querySelectorAll('.zen-code-block > pre > code')];
+        assert.deepEqual(codes.map(code => code.textContent), ['const n = 1 < 2;', 'first\nsecond\nthird', 'original']);
+        assert.ok(codes[0].matches('pre#sample.keep[dir="ltr"] > code.language-javascript'));
+        assert.equal(doc.querySelectorAll('p').length, 7);
+        assert.equal(doc.querySelectorAll('.zen-code-copy').length, 3);
+        assert.deepEqual(calls, enabled ? codes : []);
+        for (const button of doc.querySelectorAll('.zen-code-copy')) button.click();
+        await Promise.resolve();
+        assert.deepEqual(copied, codes.map(code => code.textContent));
+    });
+}
+
 test('without IntersectionObserver all code still highlights', async t => {
     const { calls, codes, observers } = await page(t, { observer: false });
     assert.deepEqual(calls, codes);

@@ -343,6 +343,23 @@ const zenInit = () => {
         }
     };
 
+    // The editor's inline code button can also cover an entire paragraph.
+    document.querySelectorAll('.entry-content p > code:only-child').forEach(code => {
+        const paragraph = code.parentElement;
+        if (!code.textContent.trim() || code.querySelector(':not(br)') ||
+            paragraph.closest('pre, a, button, label, [contenteditable]')) return;
+        if (Array.from(paragraph.childNodes).some(node => node.nodeType === Node.TEXT_NODE && node.data.trim())) return;
+
+        // wpautop can leave a literal newline immediately after its <br>.
+        code.querySelectorAll('br').forEach(br => {
+            br.replaceWith(br.nextSibling?.textContent.startsWith('\n') ? '' : '\n');
+        });
+        const pre = document.createElement('pre');
+        for (const attr of paragraph.attributes) pre.setAttributeNode(attr.cloneNode());
+        pre.appendChild(code);
+        paragraph.replaceWith(pre);
+    });
+
     const codeBlocks = [];
     document.querySelectorAll('.entry-content pre, pre.wp-block-code').forEach(block => {
         const code = block.querySelector('code');

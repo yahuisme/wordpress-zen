@@ -8,7 +8,11 @@ if (!is_file($api . 'class-wp-html-tag-processor.php')) {
 foreach (array('class-wp-html-span.php', 'class-wp-html-attribute-token.php', 'class-wp-html-text-replacement.php', 'class-wp-html-tag-processor.php') as $file) {
     require_once $api . $file;
 }
-// Newer Core tag processors use this decoder; older Core decodes attributes inline.
+// Newer Core decodes named entities through the same token map as wp-settings.php.
+if (is_file($api . 'html5-named-character-references.php')) {
+    require_once $api . '../class-wp-token-map.php';
+    require_once $api . 'html5-named-character-references.php';
+}
 if (is_file($api . 'class-wp-html-decoder.php')) require_once $api . 'class-wp-html-decoder.php';
 $utf8 = $api . '../utf8.php';
 if (is_file($utf8)) require_once $utf8;
