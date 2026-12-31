@@ -22,7 +22,8 @@ assert not (ROOT / 'README.md').exists(), 'Theme documentation belongs in the ro
 assert '  workflow_dispatch:' in workflow and not re.search(r'^  (push|pull_request):', workflow, re.M)
 assert '  contents: read' in workflow
 assert 'release_notes:' in workflow
-assert 'uses: actions/upload-artifact@v4' in workflow
+for action in ('checkout', 'upload-artifact'):
+    assert re.search(rf'^ +uses: actions/{action}@[0-9a-f]{{40}} +# v7\.\d+\.\d+$', workflow, re.M), f'Pin {action} to a reviewed v7 commit'
 assert 'gh release create' not in workflow
 assert 'gh release upload' not in workflow
 assert 'GH_TOKEN:' not in workflow
