@@ -61,6 +61,10 @@ function zen_get_option_defaults() {
 function zen_get_option($key) {
     $default = zen_get_option_defaults()[$key] ?? '';
     $value = get_option($key, $default);
+    if ($key === 'zen_excerpt_length') {
+        if (!is_int($value) && !(is_string($value) && preg_match('/^[0-9]+$/D', $value))) return $default;
+        if ($value < 1 || $value > 300) return max(1, min(300, (int) $value));
+    }
     if ($key === 'zen_theme_mode_default' && !in_array($value, array('auto', 'light', 'dark'), true)) return $default;
     return $value;
 }
@@ -624,7 +628,7 @@ function zen_options_page_html() {
         return;
     }
     // Display the effective width of legacy 937–960px settings without rewriting storage.
-    $reading_width = min(936, (int) zen_get_option('zen_reading_width'));
+    $reading_width = max(600, min(936, (int) zen_get_option('zen_reading_width')));
     $pond_density = zen_get_option('zen_pond_density');
     $theme_mode = zen_get_option('zen_theme_mode_default');
     $list_style = zen_get_option('zen_list_style');

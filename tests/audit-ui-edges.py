@@ -11,10 +11,8 @@ root = Path(sys.argv[1]).resolve()
 origin = 'http://127.0.0.1:18765'
 assert (root / '.zen-isolated-fixture').is_file()
 assert (root / 'cookies.json').stat().st_mode & 0o077 == 0
-group = Path('/proc/self/cgroup').read_text()
-control = Path('/sys/fs/cgroup') / group.strip().split('::/', 1)[1]
-assert (control / 'memory.max').read_text().strip() == '4294967296'
-assert (control / 'memory.swap.max').read_text().strip() == '0'
+from zen_cgroup import bounded_group
+group = bounded_group()
 
 def wp(*args):
     return subprocess.check_output(['php','/opt/test-tools/wordpress/wp-cli.phar','--allow-root',f'--path={root / "runtime"}',*args], text=True).strip()

@@ -475,6 +475,16 @@ test('theme cycle persists and system changes only affect auto mode', async t =>
     assert.equal(html.classList.contains('dark'), false, 'system changes must not override an explicit preference');
 });
 
+test('restoring a frozen page picks up preferences changed during navigation', async t => {
+    const w = await page(t, '<button id="theme-toggle"></button>');
+    w.localStorage.setItem('zen-theme-mode', 'dark');
+    w.dispatchEvent(new w.PageTransitionEvent('pageshow', { persisted: true }));
+    assert.equal(w.document.documentElement.dataset.themeMode, 'dark');
+    w.localStorage.clear();
+    w.dispatchEvent(new w.PageTransitionEvent('pageshow', { persisted: true }));
+    assert.equal(w.document.documentElement.dataset.themeMode, 'auto');
+});
+
 test('theme changes in another tab update this page without another write', async t => {
     const w = await page(t, '<button id="theme-toggle"></button>');
     const sync = (key, newValue) => w.dispatchEvent(new w.StorageEvent('storage', { key, newValue, storageArea: w.localStorage }));
@@ -483,6 +493,14 @@ test('theme changes in another tab update this page without another write', asyn
     sync('unrelated', 'light');
     assert.equal(w.document.documentElement.dataset.themeMode, 'dark');
     assert.equal(w.localStorage.getItem('zen-theme-mode'), null);
+    w.dispatchEvent(new w.StorageEvent('storage', { key: 'zen-theme-mode', newValue: 'light', storageArea: w.sessionStorage }));
+    assert.equal(w.document.documentElement.dataset.themeMode, 'dark');
+    sync(null, null);
+    assert.equal(w.document.documentElement.dataset.themeMode, 'auto');
+    sync('zen-theme-mode', 'dark');
+    sync('zen-theme-mode', 'invalid');
+    assert.equal(w.document.documentElement.dataset.themeMode, 'auto');
+    sync('zen-theme-mode', 'dark');
     sync('zen-theme-mode', null);
     assert.equal(w.document.documentElement.dataset.themeMode, 'auto');
 });

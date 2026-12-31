@@ -93,6 +93,8 @@ with sync_playwright() as p:
                         dateRight:Math.max(...lines.map(line=>line.getBoundingClientRect().right)),
                         dateLines:lines.map(line=>line.getClientRects().length)};
             })''')
+            if width < 640 and items.locator('time.zen-index-date').count() == len(geom):
+                assert all(row['dateColumn'] <= 48 for row in geom), 'Short dates should leave room for text'
             for row in geom:
                 assert abs(row['titleX']-row['excerptX']) < 1 and abs(row['titleWidth']-row['excerptWidth']) < 1, row
                 assert row['dateLines'] in ([1], [1, 1]) and row['titleX'] >= row['dateRight'] + 12, row

@@ -210,8 +210,14 @@ const zenInit = () => {
         }
     };
 
-    themeMode = getStoredThemeMode();
-    applyThemeMode(themeMode);
+    const syncThemeMode = () => {
+        themeMode = getStoredThemeMode();
+        applyThemeMode(themeMode);
+    };
+    syncThemeMode();
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) syncThemeMode();
+    });
 
     window.addEventListener('storage', event => {
         if (event.key !== themeStorageKey && event.key !== null) return;

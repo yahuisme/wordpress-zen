@@ -10,10 +10,8 @@ root = Path(sys.argv[1]).resolve()
 fixture = json.loads((root / 'fixture.json').read_text())
 origin = fixture['origin']
 assert origin == 'http://127.0.0.1:18765' and (root / 'runtime/.zen-isolated-fixture').is_file()
-group = Path('/proc/self/cgroup').read_text()
-control = Path('/sys/fs/cgroup') / group.strip().split('::', 1)[1].lstrip('/')
-assert any((a / 'memory.max').is_file() and (a / 'memory.max').read_text().strip() == '4294967296'
-           and (a / 'memory.swap.max').read_text().strip() == '0' for a in (control, *control.parents))
+from zen_cgroup import bounded_group
+group = bounded_group()
 
 pages = {'archives': ('zen-archive-years', 'summary', 2), 'links': ('zen-links-entries', 'a', 20),
          'tags': ('zen-tags-entries', 'a', 20), 'notes': ('zen-notes-entries', None, 20)}

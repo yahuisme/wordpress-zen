@@ -51,9 +51,8 @@ def check(name, condition, detail=None):
 try:
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path='/usr/lib/chromium/chromium', args=['--no-sandbox', '--disable-dev-shm-usage', '--single-process', '--no-zygote'])
-        group = Path('/proc/self/cgroup').read_text()
-        control = Path('/sys/fs/cgroup') / group.strip().split('::/', 1)[1]
-        assert any((a / 'memory.max').is_file() and (a / 'memory.max').read_text().strip() == '4294967296' and (a / 'memory.swap.max').read_text().strip() == '0' for a in (control, *control.parents))
+        from zen_cgroup import bounded_group
+        group = bounded_group()
         processes = browser.new_browser_cdp_session().send('SystemInfo.getProcessInfo')['processInfo']
         assert processes and all(Path(f'/proc/{item["id"]}/cgroup').read_text() == group for item in processes)
         context = browser.new_context(viewport={'width': 1440, 'height': 1000}, reduced_motion='reduce')

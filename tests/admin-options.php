@@ -120,6 +120,13 @@ test('registered new options sanitize values and reject invalid numbers without 
     expect(zen_sanitize_reading_width('800.0') === 800, 'valid integral decimal width rejected');
     expect(zen_sanitize_reading_width('8e2') === 800, 'valid integral exponent width rejected');
     expect(zen_sanitize_excerpt_length('60.000') === 60, 'valid integral decimal excerpt length rejected');
+    $GLOBALS['options']['zen_reading_width'] = 480;
+    $GLOBALS['options']['zen_excerpt_length'] = 500;
+    $legacy_form = render();
+    expect(str_contains($legacy_form, 'id="zen_reading_width" value="600"') && str_contains($legacy_form, 'id="zen_excerpt_length" value="300"'), 'out-of-range settings must not block the native form');
+    expect($GLOBALS['options']['zen_reading_width'] === 480 && $GLOBALS['options']['zen_excerpt_length'] === 500, 'opening settings must not migrate stored numbers');
+    $GLOBALS['options']['zen_excerpt_length'] = 0;
+    expect(zen_get_option('zen_excerpt_length') === 1, 'front end respects the lower excerpt limit');
     $GLOBALS['options']['zen_reading_width'] = 960;
     expect(str_contains(render(), 'id="zen_reading_width" value="936"') && $GLOBALS['options']['zen_reading_width'] === 960, 'display legacy widths without rewriting storage');
     $GLOBALS['options']['zen_reading_width'] = 760;

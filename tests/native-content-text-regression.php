@@ -100,10 +100,11 @@ try {
         content_native_check(get_post($id)->post_excerpt === $case[0], 'manual excerpt fixture retains stored HTML/entities');
         content_native_check(content_native_excerpt() === $case[1], 'native get_the_excerpt to list template: ' . $case[0] . ' => ' . content_native_excerpt());
     }
-    $id = content_native_post(array('post_title' => 'A & B "quote"'));
+    $id = content_native_post(array('post_author' => 0, 'post_title' => 'A & B "quote"'));
     content_native_query($id);
     $title = get_the_title();
     list($schema) = content_native_schema();
+    content_native_check(!get_post()->post_author && !isset($schema['author']), 'anonymous import has no author metadata');
     content_native_check(str_contains($title, '&#038;') || str_contains($title, '&amp;'), 'native title filter supplies HTML entities');
     content_native_check($schema['headline'] === html_entity_decode(wp_strip_all_tags($title), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 'native title becomes plain JSON-LD headline');
     content_native_check(get_the_title() === $title, 'JSON boundary cleanup does not alter public title filters');

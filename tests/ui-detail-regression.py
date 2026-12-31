@@ -7,9 +7,10 @@ assert origin=='http://127.0.0.1:18765' and (root/'runtime/.zen-isolated-fixture
 case=sys.argv[2] if len(sys.argv)>2 else 'all';rows=[]
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/lib/chromium/chromium',args=['--no-sandbox','--disable-dev-shm-usage','--single-process','--no-zygote'],env={**os.environ,'DBUS_SESSION_BUS_ADDRESS':'unix:path=/nonexistent','DBUS_SYSTEM_BUS_ADDRESS':'unix:path=/nonexistent'})
- group=Path('/proc/self/cgroup').read_text();control=Path('/sys/fs/cgroup')/group.strip().split('::',1)[1].lstrip('/')
- assert any((a/'memory.max').is_file() and (a/'memory.max').read_text().strip()=='4294967296' and (a/'memory.swap.max').read_text().strip()=='0' for a in [control,*control.parents])
- assert all(Path(f'/proc/{x["id"]}/cgroup').read_text()==group for x in b.new_browser_cdp_session().send('SystemInfo.getProcessInfo')['processInfo'])
+ from zen_cgroup import bounded_group
+ group = bounded_group()
+ processes=b.new_browser_cdp_session().send('SystemInfo.getProcessInfo')['processInfo']
+ assert processes and all(Path(f'/proc/{x["id"]}/cgroup').read_text()==group for x in processes)
  c=b.new_context(reduced_motion='reduce',color_scheme='dark',java_script_enabled=case!='archive-noscript');c.route('**/*',lambda r:r.continue_() if r.request.url.startswith(origin+'/')or r.request.url.startswith('data:')else r.abort());page=c.new_page()
  def check(label,fn):
   if case not in ('all',label):return

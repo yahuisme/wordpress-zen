@@ -18,10 +18,8 @@ if selected:
  routes={name:routes[name] for name in selected}
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/lib/chromium/chromium',args=['--no-sandbox','--disable-dev-shm-usage','--single-process','--no-zygote'])
- group=Path('/proc/self/cgroup').read_text()
- control=Path('/sys/fs/cgroup')/group.strip().split('::/',1)[1]
- limits=[parent for parent in (control,*control.parents) if (parent/'memory.max').is_file()]
- assert any((parent/'memory.max').read_text().strip()=='4294967296' and (parent/'memory.swap.max').read_text().strip()=='0' for parent in limits)
+ from zen_cgroup import bounded_group
+ group = bounded_group()
  processes=b.new_browser_cdp_session().send('SystemInfo.getProcessInfo')['processInfo']
  assert processes and all(Path(f'/proc/{item["id"]}/cgroup').read_text()==group for item in processes)
  c=b.new_context(reduced_motion='reduce');c.route('**/*',lambda route:route.continue_() if route.request.url.startswith(o+'/') or route.request.url.startswith('data:') else route.abort())

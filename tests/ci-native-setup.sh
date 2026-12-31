@@ -91,7 +91,6 @@ $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $file = __DIR__ . $path;
 if ('/' !== $path && is_file($file)) return false;
 if (!isset($_SERVER['REQUEST_METHOD'])) $_SERVER['REQUEST_METHOD'] = 'GET';
-if (!defined('WP_USE_THEMES')) define('WP_USE_THEMES', true);
 require __DIR__ . '/index.php';
 PHP
 

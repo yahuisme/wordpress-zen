@@ -32,10 +32,8 @@ with sync_playwright() as p:
         executable_path='/usr/lib/chromium/chromium',
         args=['--no-sandbox', '--disable-dev-shm-usage', '--single-process', '--no-zygote'],
     )
-    group = Path('/proc/self/cgroup').read_text()
-    scope = Path('/sys/fs/cgroup') / group.strip().split('::/', 1)[1]
-    assert (scope / 'memory.max').read_text().strip() == '4294967296'
-    assert (scope / 'memory.swap.max').read_text().strip() == '0'
+    from zen_cgroup import bounded_group
+    group = bounded_group()
     processes = browser.new_browser_cdp_session().send('SystemInfo.getProcessInfo')['processInfo']
     assert processes and all(Path(f'/proc/{process["id"]}/cgroup').read_text() == group for process in processes)
     context = browser.new_context(viewport={'width': 1440, 'height': 1000})

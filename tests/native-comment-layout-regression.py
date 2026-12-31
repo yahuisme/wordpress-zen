@@ -28,9 +28,8 @@ try:
                     '--comment_approved=1', '--porcelain')
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path='/usr/lib/chromium/chromium', args=['--no-sandbox', '--disable-dev-shm-usage', '--single-process', '--no-zygote'], env={**os.environ, 'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/nonexistent', 'DBUS_SYSTEM_BUS_ADDRESS': 'unix:path=/nonexistent'})
-        group = Path('/proc/self/cgroup').read_text()
-        control = Path('/sys/fs/cgroup') / group.strip().split('::/', 1)[1]
-        assert any((x / 'memory.max').is_file() and (x / 'memory.max').read_text().strip() == '4294967296' and (x / 'memory.swap.max').read_text().strip() == '0' for x in (control, *control.parents))
+        from zen_cgroup import bounded_group
+        group = bounded_group()
         processes = browser.new_browser_cdp_session().send('SystemInfo.getProcessInfo')['processInfo']
         assert processes and all(Path(f'/proc/{item["id"]}/cgroup').read_text() == group for item in processes)
         context = browser.new_context(reduced_motion='reduce')

@@ -213,16 +213,21 @@ function zen_json_ld() {
                 '@type' => 'WebPage',
                 '@id' => $canonical,
             ),
-            'author' => array(
-                '@type' => 'Person',
-                'name' => html_entity_decode(get_the_author_meta('display_name', $author_id), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
-                'url' => get_author_posts_url($author_id),
-            ),
-            'publisher' => array(
-                '@type' => 'Organization',
-                'name' => html_entity_decode(wp_strip_all_tags(get_bloginfo('name')), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
-            ),
         );
+
+        // A post imported without an author must not inherit the current Loop's user.
+        $author = $author_id > 0 ? trim(html_entity_decode(get_the_author_meta('display_name', $author_id), ENT_QUOTES | ENT_HTML5, 'UTF-8')) : '';
+        if ($author !== '') {
+            $payload['author'] = array('@type' => 'Person', 'name' => $author);
+            $url = get_author_posts_url($author_id);
+            if ($url) $payload['author']['url'] = $url;
+        }
+        $publisher = trim(html_entity_decode(wp_strip_all_tags(get_bloginfo('name')), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        if ($publisher !== '') {
+            $payload['publisher'] = array('@type' => 'Organization', 'name' => $publisher);
+            $site_icon = get_site_icon_url(512);
+            if ($site_icon) $payload['publisher']['logo'] = array('@type' => 'ImageObject', 'url' => $site_icon);
+        }
 
         $description = zen_meta_description();
         if ('' !== $description) {
@@ -247,14 +252,6 @@ function zen_json_ld() {
         $image = get_the_post_thumbnail_url($post, 'full');
         if ($image) {
             $payload['image'] = $image;
-        }
-
-        $site_icon = get_site_icon_url(512);
-        if ($site_icon) {
-            $payload['publisher']['logo'] = array(
-                '@type' => 'ImageObject',
-                'url' => $site_icon,
-            );
         }
 
         $json_options = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
